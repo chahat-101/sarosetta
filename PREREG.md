@@ -79,4 +79,4 @@ One dataset (reBEN, Europe, Jun 2017 to May 2018), a 48k-pair subset at 20 m (60
 
 ## Deviations
 
-None yet.
+- 27 Nov, before any run: pix2pix details not specified above are fixed as in the original pix2pix: vanilla (BCE) GAN loss, dropout 0.5 in the 3 innermost decoder blocks, BatchNorm, N(0, 0.02) init. No data augmentation.
