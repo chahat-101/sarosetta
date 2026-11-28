@@ -1,0 +1,286 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=0.75in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figs/}}
+
+\title{Translate or teach? Reading Sentinel-1 SAR\\through a frozen CLIP model}
+\author{Chahat Patel\\
+Symbiosis Institute of Technology, Pune, India\\
+\texttt{EMAIL} \quad ORCID 0009-0003-0916-1556}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Vision-language models are trained on optical images, so SAR is hard for them to read. There are two simple ways around this: translate the SAR into an optical-looking image first, or train a SAR encoder that lands directly in the model's image embedding space. We compare the two on 48,003 Sentinel-1/Sentinel-2 pairs from BigEarthNet v2.0 at 20\,m. Four inputs are scored with a frozen CLIP ViT-L/14: CLIP on raw SAR, CLIP on pix2pix translations, a ViT-S encoder distilled from CLIP embeddings of the paired optical image, and CLIP on the real optical image. The protocol was pre-registered. The distilled encoder beats translate-then-CLIP on zero-shot classification (sample-wise mAP 0.527 vs 0.433) and on text-to-image retrieval (class-wise AP 0.254 vs 0.197). PSNR and SSIM of the translations barely track whether land-cover meaning survives (Spearman $\rho$ = 0.12 and 0.05). Ensemble disagreement flags wrong pixels with AUROC 0.711, below our pre-registered bar of 0.75, and does no better than chance at flagging patches whose meaning is wrong. We also find that sample-wise mAP is a weak metric on this data: always predicting the most common labels scores 0.510.
+\end{abstract}
+
+\section{Introduction}
+
+SAR sees through cloud and works at night, which makes it useful for monitoring. But most vision-language models, CLIP~\cite{radford2021clip} among them, were trained on optical photographs. On raw SAR, their zero-shot predictions are close to chance.
+
+There are two cheap ways to connect SAR to such a model without training a new one from scratch. The first is to translate: train an image-to-image model that turns SAR into an optical-looking picture, then give that picture to the frozen model. The second is to teach: train a SAR encoder whose output matches the frozen model's embedding of the paired optical image, then reuse the model's text side as is. Translation gives a picture a person can look at, but it is not clear how much meaning survives it, or when the picture can be trusted. Teaching skips the picture.
+
+This report compares the two routes under the same data, split, text prompts and frozen model. It asks four questions, each fixed in advance with a decision rule (Section~\ref{sec:prereg}):
+\begin{enumerate}\itemsep0pt
+\item Do pixel metrics (PSNR, SSIM) tell us whether a translation kept its meaning? (H1)
+\item Does disagreement within a translation ensemble mark the wrong pixels? (H2)
+\item Does translation help CLIP over raw SAR, and how far is it from real optical? (H3)
+\item Does teaching beat translating? (H4)
+\end{enumerate}
+
+The answers, on this dataset: no; partly, but below our bar; yes, and the gap to optical stays large; and yes, on both metrics. Along the way we found that the most common zero-shot metric on this data mostly rewards knowing which labels are frequent, and we report baselines for it throughout.
+
+This is the author's first SAR project. The scope is one dataset, one region (Europe), one CLIP model and small 60\,px patches.
+
+\section{Related work}
+
+\paragraph{Distilling CLIP into other encoders.} Zavras et al.~\cite{zavras2024gap} align a Sentinel-2 encoder to CLIP image embeddings with an MSE loss and evaluate zero-shot on BigEarthNet; they do not use SAR. OSCAR~\cite{lee2026oscar} trains a SAR student to mimic a frozen optical teacher (DINOv3) and uses it to guide SAR-to-optical diffusion, but evaluates the student only with supervised classification. Our route~2 is the simplest version of this idea applied to Sentinel-1, scored zero-shot through CLIP's own text encoder.
+
+\paragraph{SAR and text.} CLOSP~\cite{cambrin2025closp} trains a joint SAR, multispectral and text space on CORINE-labelled data. DOFA-CLIP~\cite{xiong2025dofaclip} includes Sentinel-1 captions in its training set. SARCLIP~\cite{wang2025sarclip} builds a SAR vision-language model from detection data. These train new text-aligned models; we keep CLIP frozen and train only a small SAR encoder, without labels.
+
+\paragraph{Judging translations by their use.} Several works score SAR-to-optical translators on a downstream task rather than pixel metrics alone, e.g. with a frozen land-cover classifier in the loss~\cite{bralet2025tcl} or a segmentation network~\cite{zhang2024segcyclegan}. H1 tests the same concern with a frozen vision-language model as the judge.
+
+\paragraph{Uncertainty.} UnCRtainTS~\cite{ebel2023uncrtaints} uses ensembles to estimate uncertainty for SAR-assisted cloud removal and checks its calibration. C-DiffSET~\cite{do2024cdiffset} and OSCAR~\cite{lee2026oscar} use confidence maps inside SAR-to-optical models; OSCAR does not test its map against actual errors. H2 tests whether plain ensemble disagreement marks wrong pixels in SAR-to-optical translation.
+
+We found no prior work that compares translate-then-CLIP with a distilled SAR encoder on the same data and split, but our search was limited to a few days.
+
+\section{Setup}
+
+\subsection{Data}
+
+We use BigEarthNet v2.0 (reBEN)~\cite{clasen2025reben,sumbul2019bigearthnet}, through the S1+S2 subset that Copernicus-Bench~\cite{wang2025copernicus} distributes: 48,003 pairs (23,787 train, 12,234 validation, 11,982 test). Every patch was checked against reBEN's metadata: same split, same labels, none from the snow/cloud list. Labels are the 19 CORINE classes, multi-label, 2.95 per patch on average over reBEN.
+
+reBEN's split is spatial within each tile: an outer frame for training, an inner frame for validation and a centre square for test. We checked that no location falls in two splits and that train and test patches are at least 10 grid cells apart in every tile.
+
+In this subset the Sentinel-2 bands come at 20\,m (60$\times$60\,px). We therefore work on a 20\,m grid throughout. Sentinel-1 VV and VH are averaged $2\times2$ in linear power and converted back to dB, so every route sees the same SAR. Each band is clipped to its train 1st/99th percentile and scaled to $[0,1]$. A patch is invalid if more than half its pixels are $\le 1$ in any RGB band. This rule was fixed before training and removes about 1\% of each split (11,835 valid test patches).
+
+\subsection{The two routes}
+
+\paragraph{Route 1: translate.} Three pix2pix~\cite{isola2017pix2pix} models (U-Net generator, PatchGAN discriminator, L1 weight 100) map VV/VH to RGB, with seeds 0, 1, 2. They run at 64$\times$64 (reflect padding) for 60 epochs, and outputs are cropped back to 60$\times$60. The translation is the mean of the three; uncertainty is the per-pixel standard deviation across them, averaged over RGB.
+
+\paragraph{Route 2: teach.} A ViT-S/16~\cite{dosovitskiy2021vit} with ImageNet weights takes a three-channel SAR image (VV, VH, VV$-$VH) resized to 224\,px. A linear head maps it to 768 dimensions. The loss is one minus the cosine similarity to the frozen CLIP embedding of the paired optical image. No labels are used. We train three seeds for 30 epochs and average their L2-normalised outputs.
+
+\subsection{Inputs and metrics}
+
+All four inputs are scored by OpenAI CLIP ViT-L/14~\cite{radford2021clip} through OpenCLIP~\cite{ilharco2021openclip}, frozen, with the prompt ``a satellite image of \{class\}.'':
+(a) CLIP on raw SAR (false colour VV, VH, VV$-$VH);
+(b) CLIP on the route-1 translation;
+(c) the route-2 encoder;
+(d) CLIP on the real optical image.
+
+\emph{Sample-wise mAP} ranks the 19 labels for each image. \emph{Class-wise retrieval AP} ranks the images for each class prompt, averaged over classes. Translation quality is PSNR, SSIM~\cite{wang2004ssim} and LPIPS~\cite{zhang2018lpips}. \emph{Semantic fidelity} of a translation is the cosine between CLIP's embeddings of the translation and of the real optical image. Differences between inputs use a paired bootstrap over test patches (10,000 resamples).
+
+\subsection{Pre-registration}
+\label{sec:prereg}
+
+Hypotheses, metrics, model settings and decision rules were committed to the public repository before any training (commit \texttt{5b90d55}, 27 Nov 2026 13:50 UTC). Each evaluation script was committed before it was run on the test split. Table~\ref{tab:hyp} lists the rules and outcomes. Section~\ref{sec:repro} lists the commits and the decisions made after pre-registration.
+
+\section{Results}
+
+\begin{table*}[t]
+\centering
+\caption{Pre-registered hypotheses on the test split. H1: Spearman $\rho$ between a pixel metric and semantic fidelity across patches; supported if $|\rho|<0.3$ for both. H2: AUROC of ensemble std for pixels whose error exceeds the validation 75th percentile; supported if $\geq 0.75$. H3/H4: paired differences in metric; supported if the 95\% CI excludes 0 in the predicted direction.}
+\label{tab:hyp}
+\input{tables/hypotheses.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{example_grid.pdf}
+\caption{Six test patches picked at random (seed 0). Columns: SAR false colour, the three pix2pix members, their mean, the per-pixel std, the real optical image, the absolute error of the mean, and the pixels counted as wrong for H2.}
+\label{fig:grid}
+\end{figure*}
+
+\subsection{Translation quality and H1}
+
+The pix2pix ensemble mean reaches PSNR 21.65\,dB, SSIM 0.419 and LPIPS 0.232 on test, better than every single member on all three (Table~\ref{tab:trans}). Validation and test agree closely.
+
+The translations look plausible but often get the land cover wrong. Field patterns appear where the real image has none, and colours drift (Figure~\ref{fig:grid}). Pixel metrics barely notice: across test patches, PSNR and semantic fidelity correlate with $\rho=0.117$, and SSIM with $\rho=0.050$ (Figure~\ref{fig:psnr}). LPIPS does a little better ($\rho=-0.171$) but is still weak. H1 is supported: on this data, a high PSNR says little about whether the meaning survived.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Translation quality on the 11,835 valid test patches.}
+\label{tab:trans}
+\resizebox{\columnwidth}{!}{\input{tables/translation.tex}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{psnr_fidelity.pdf}
+\caption{PSNR of the ensemble mean against semantic fidelity, one dot per test patch.}
+\label{fig:psnr}
+\end{figure}
+
+\subsection{Can the translation be trusted? H2}
+
+A pixel counts as wrong if the error of the ensemble mean exceeds 0.094, the 75th percentile on validation. Ensemble std separates wrong from right pixels with AUROC 0.711 (95\% CI 0.707--0.715) on 2M test pixels. This is below the pre-registered 0.75, so H2 is not supported. The signal is real, though: the error rises steadily with std, and the share of wrong pixels goes from 6.5\% in the lowest std decile to 58\% in the highest (Figure~\ref{fig:rel}).
+
+At the level of whole patches the picture is worse. In an exploratory test, the patch-mean std did not flag patches in the bottom quartile of semantic fidelity at all (AUROC 0.495 on test, 0.526 on validation). Together with H1, this suggests that pixel-level signals, whether errors or uncertainty, say little about whether a translated patch means the right thing.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{reliability.pdf}
+\caption{Error of the ensemble mean by decile of ensemble std, on test pixels.}
+\label{fig:rel}
+\end{figure}
+
+\subsection{Translate or teach? H3 and H4}
+
+Table~\ref{tab:main} and Figure~\ref{fig:bars} give the zero-shot results. Translation helps CLIP a lot over raw SAR on sample-wise mAP (+0.148) and stays well below real optical ($-$0.076); H3 is supported. On retrieval, though, translation adds only 0.012 AP over raw SAR.
+
+The distilled encoder beats translate-then-CLIP on both metrics: +0.094 mAP and +0.057 retrieval AP, with CIs far from zero. H4 is supported. Each single route-2 seed also beats the route-1 ensemble.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Zero-shot results on test, with 95\% bootstrap CIs. The constant centroid gives every patch the mean training optical embedding.}
+\label{tab:main}
+\resizebox{\columnwidth}{!}{\input{tables/main_results.tex}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{zeroshot_bars.pdf}
+\caption{Zero-shot classification (left) and retrieval (right) on test. Lines show the label-frequency prior and the constant-centroid baseline (left) and retrieval chance (right).}
+\label{fig:bars}
+\end{figure*}
+
+\paragraph{A weak metric.} Sample-wise mAP is dominated by label frequency on this data. Ranking labels by their training frequency, the same for every image, scores 0.510, level with CLIP on real optical (0.509). Giving every patch the same embedding, the mean of the training optical embeddings, scores 0.438, level with the translation route. Retrieval AP does not have this problem (a constant embedding scores exactly chance, 0.158), so we lean on it for conclusions.
+
+\paragraph{Why does route 2 score above real optical?} Input (c) scores above (d) on both metrics (0.254 vs 0.237 retrieval AP). We do not read this as SAR being more informative than optical. Input (d) is zero-shot, while the route-2 encoder was trained on 23k pairs from this exact distribution, so (d) is a reference, not a ceiling. One concern was that the encoder simply predicts an average embedding, which would push its rankings toward the label prior. An exploratory check argues against this. Pulling CLIP's optical embeddings toward the training mean lowers their mAP (0.509 to 0.495 at the strongest setting) and raises retrieval AP by only 0.004. The route-2 embeddings are more clustered than CLIP's optical ones (mean pairwise cosine 0.881 vs 0.802) but far from collapsed, and they agree with the teacher closely (mean cosine 0.941 to the optical embedding, against 0.813 for the translation). The largest per-class gain over (d) is inland water (+0.090 AP), which SAR separates well. A plausible reading is that the encoder learns the expected CLIP embedding given the SAR, which removes some appearance noise. We have not tested this further.
+
+\subsection{Where translation fails}
+
+Translation is weakest in winter. Its mAP drops to 0.388 in December--February against 0.45 in spring and autumn, while (c) and (d) stay flat (Table~\ref{tab:season}, Figure~\ref{fig:season}). Retrieval follows the same pattern. Per class (Appendix, Figure~\ref{fig:heat}), all inputs are near zero on rare classes such as beaches and coastal wetlands. Route 2 gains most on water, arable land and urban classes. Patches from Alpine countries (Austria, Switzerland, Kosovo), our rough stand-in for mountains, showed no clear penalty for any input.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Results by season on test (n per season in the header).}
+\label{tab:season}
+\resizebox{\columnwidth}{!}{\input{tables/season.tex}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{season.pdf}
+\caption{Sample-wise mAP (left) and retrieval AP (right) by season.}
+\label{fig:season}
+\end{figure*}
+
+\subsection{Ablation}
+
+Route 2 is not data-hungry at this scale (Table~\ref{tab:abl}). With 50\% or 25\% of the training pairs, and the same number of optimiser steps, mAP falls from 0.519 (single seed) to 0.513 and 0.512, and retrieval AP does not move in a consistent direction. Using 10\,m SAR instead of the 20\,m multi-looked input gives 0.521. These are single runs, so we read them only as ``no large effect''.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Members, data ablation and 10\,m input (test). Ablation runs use seed 0 and the same number of optimiser steps as the full run.}
+\label{tab:abl}
+\resizebox{\columnwidth}{!}{\input{tables/ablation_10m.tex}}
+\end{table}
+
+\subsection{Diffusion translation}
+% TODO: fill after sampling. Pre-registered in prereg/addendum_diffusion.md (commit 2ffb09f).
+After seeing H1--H4 we added a conditional diffusion model as a second translator, pre-registered in an addendum (commit \texttt{2ffb09f}) before any diffusion training. It is a pixel-space DDPM~\cite{ho2020ddpm} in the style of Palette~\cite{saharia2022palette}, conditioned on VV/VH, sampled with DDIM~\cite{song2021ddim} (50 steps, 4 samples per patch). H5 asks whether it beats the pix2pix ensemble on LPIPS and zero-shot mAP. H6 asks whether its sample spread flags wrong pixels better than ensemble disagreement, and whether it flags semantically wrong patches. Results: \textbf{pending}.
+
+\section{Discussion}
+
+On this data, teaching a small encoder to speak CLIP's language works better than translating SAR into a picture for CLIP to read. It is also cheaper at inference (one ViT-S pass) and needs no labels. Translation still has a use, since a person can look at it. But our results suggest checking its meaning rather than its pixels: PSNR and SSIM barely track meaning, and pixel uncertainty does not flag semantic failures.
+
+\paragraph{Limitations.} One dataset (BigEarthNet v2.0: Europe, June 2017 to May 2018), used through a 48k-pair subset at 20\,m with 60\,px patches, which is small for CLIP. One frozen model (CLIP ViT-L/14) and one prompt template. Three seeds per route, and single seeds for the ablation. pix2pix is a simple translator; the diffusion addendum tests a stronger one. Route 2 was trained in-domain while CLIP on optical was not, so comparisons with (d) are not like for like. Sample-wise mAP is weak here, as shown above.
+
+\section{Reproducibility}
+\label{sec:repro}
+
+Code, pre-registration, results files and figures: \url{https://github.com/chahat-101/sarosetta}. Every number in the tables is generated from the results files by script. Author dates (UTC) of the main commits:
+\begin{itemize}\itemsep0pt
+\item \texttt{5b90d55} pre-registration, 27 Nov 13:50
+\item \texttt{dd9f272} pix2pix details fixed, 27 Nov 14:03
+\item \texttt{ec98eec} pix2pix training script, 27 Nov 15:06 (training started 15:06)
+\item \texttt{ec91c3b} route-2 training script, 28 Nov 10:17
+\item \texttt{5f914aa} translation evaluation, 28 Nov 10:44 (test results \texttt{1ae723f}, 10:54)
+\item \texttt{2d18e9a} zero-shot evaluation, 28 Nov 11:17 (test results \texttt{e9224b2}, 13:20)
+\item \texttt{2ffb09f} diffusion addendum, 28 Nov 14:26
+\end{itemize}
+Some commits were later rebased, which changed their commit dates but not their author dates.
+
+Decisions made after pre-registration, all before the relevant test run:
+\begin{itemize}\itemsep0pt
+\item pix2pix details the pre-registration left open (GAN loss, dropout, no augmentation, inference in eval mode) were fixed as in the original pix2pix.
+\item The OpenAI CLIP weights are loaded with the QuickGELU activation they were trained with.
+\item Ablation runs keep the number of optimiser steps equal to the full run.
+\item Baselines (random, label prior, constant centroid, chance) were added after seeing validation numbers.
+\item The tie handling in per-patch AP was fixed to match scikit-learn during the test evaluation; no earlier number changed.
+\item One pix2pix training run was interrupted at epoch 4 and resumed from its checkpoint.
+\end{itemize}
+
+{\small
+\begin{thebibliography}{99}
+
+\bibitem{bralet2025tcl} A. Bralet, A. M. Atto, J. Chanussot, E. Trouv\'e. Translation-classification loss for SAR image understanding with deep learning. \emph{Computer Vision and Image Understanding}, 104374, 2025.
+
+\bibitem{cambrin2025closp} D. Rege Cambrin, L. Vaiani, G. Gallipoli, L. Cagliero, P. Garza. CLOSP: A unified semantic space for SAR, MSI, and text in remote sensing. arXiv:2507.10403, 2025.
+
+\bibitem{clasen2025reben} K. N. Clasen, L. Hackel, T. Burgert, G. Sumbul, B. Demir, V. Markl. reBEN: Refined BigEarthNet dataset for remote sensing image analysis. \emph{IGARSS}, 2025. arXiv:2407.03653.
+
+\bibitem{do2024cdiffset} J. Do, J. Lee, M. Kim. C-DiffSET: Leveraging latent diffusion for SAR-to-EO image translation with confidence-guided reliable object generation. arXiv:2411.10788, 2024.
+
+\bibitem{dosovitskiy2021vit} A. Dosovitskiy et al. An image is worth 16x16 words: Transformers for image recognition at scale. \emph{ICLR}, 2021.
+
+\bibitem{ebel2023uncrtaints} P. Ebel, V. Sainte Fare Garnot, M. Schmitt, J. D. Wegner, X. X. Zhu. UnCRtainTS: Uncertainty quantification for cloud removal in optical satellite time series. \emph{CVPR Workshops (EarthVision)}, 2023.
+
+\bibitem{ho2020ddpm} J. Ho, A. Jain, P. Abbeel. Denoising diffusion probabilistic models. \emph{NeurIPS}, 2020.
+
+\bibitem{ilharco2021openclip} G. Ilharco et al. OpenCLIP. Zenodo, 2021.
+
+\bibitem{isola2017pix2pix} P. Isola, J.-Y. Zhu, T. Zhou, A. A. Efros. Image-to-image translation with conditional adversarial networks. \emph{CVPR}, 2017.
+
+\bibitem{lee2026oscar} H. Lee, S. M. Kim, H. K. Shin, T. Kim, W.-J. Nam. OSCAR: Optical-aware semantic control for aleatoric refinement in SAR-to-optical translation. arXiv:2601.06835, 2026.
+
+\bibitem{radford2021clip} A. Radford et al. Learning transferable visual models from natural language supervision. \emph{ICML}, 2021.
+
+\bibitem{saharia2022palette} C. Saharia et al. Palette: Image-to-image diffusion models. \emph{SIGGRAPH}, 2022.
+
+\bibitem{song2021ddim} J. Song, C. Meng, S. Ermon. Denoising diffusion implicit models. \emph{ICLR}, 2021.
+
+\bibitem{sumbul2019bigearthnet} G. Sumbul, M. Charfuelan, B. Demir, V. Markl. BigEarthNet: A large-scale benchmark archive for remote sensing image understanding. \emph{IGARSS}, 2019.
+
+\bibitem{wang2004ssim} Z. Wang, A. C. Bovik, H. R. Sheikh, E. P. Simoncelli. Image quality assessment: from error visibility to structural similarity. \emph{IEEE Trans. Image Processing}, 13(4):600--612, 2004.
+
+\bibitem{wang2025copernicus} Y. Wang et al. Towards a unified Copernicus foundation model for Earth vision. \emph{ICCV}, 2025. arXiv:2503.11849.
+
+\bibitem{wang2025sarclip} P. Wang, Z. Lu, Y. Li, B. Ding, D. Zhang. SARCLIP: The first vision-language foundation model for SAR image. 2025. % TODO: venue
+
+\bibitem{xiong2025dofaclip} Z. Xiong et al. DOFA-CLIP: Multimodal vision-language foundation models for Earth observation. arXiv:2503.06312, 2025.
+
+\bibitem{zavras2024gap} A. Zavras, D. Michail, B. Demir, I. Papoutsis. Mind the modality gap: Towards a remote sensing vision-language model via cross-modal alignment. arXiv:2402.09816, 2024.
+
+\bibitem{zhang2018lpips} R. Zhang, P. Isola, A. A. Efros, E. Shechtman, O. Wang. The unreasonable effectiveness of deep features as a perceptual metric. \emph{CVPR}, 2018.
+
+\bibitem{zhang2024segcyclegan} H. Zhang, H. Li, J. Lin, Y. Zhang, J. Fan, H. Liu. Seg-CycleGAN: SAR-to-optical image translation guided by a downstream task. arXiv:2408.05777, 2024.
+
+\end{thebibliography}
+}
+
+\appendix
+\section{Per-class results}
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=\textwidth]{per_class_heatmap.pdf}
+\caption{Class-wise retrieval AP on test for every input.}
+\label{fig:heat}
+\end{figure*}
+
+\end{document}

@@ -47,6 +47,9 @@ OI = {"black": "#000000", "orange": "#E69F00", "sky": "#56B4E9", "green": "#009E
 COLORS = {"a_clip_sar_raw": OI["grey"], "b_clip_translated": OI["blue"],
           "c_route2_ensemble": OI["orange"], "d_clip_optical": OI["green"],
           "diffusion_mean": OI["vermillion"]}
+BAR_LABELS = {"a_clip_sar_raw": "raw SAR\n(a)", "b_clip_translated": "translation\n(b)",
+              "c_route2_ensemble": "route 2\n(c)", "d_clip_optical": "optical\n(d)",
+              "diffusion_mean": "diffusion\nmean"}
 LABELS = {"a_clip_sar_raw": "CLIP raw SAR (a)", "b_clip_translated": "CLIP translation (b)",
           "c_route2_ensemble": "route 2 (c)", "d_clip_optical": "CLIP optical (d)",
           "route1_member_seed0": "route 1 s0", "route1_member_seed1": "route 1 s1",
@@ -115,7 +118,7 @@ def fig_example_grid(tr_test):
     n_col, n_row = 9, 6
     fig = plt.figure(figsize=(FULL, 5.3))
     outer = fig.add_gridspec(2, 1, height_ratios=[n_row, 0.18], hspace=0.07,
-                             left=0.01, right=0.99, bottom=0.02, top=0.94)
+                             left=0.01, right=0.99, bottom=0.10, top=0.94)
     inner_img = outer[0].subgridspec(n_row, n_col, wspace=0.04, hspace=0.06)
     inner_cb = outer[1].subgridspec(1, n_col)
     axes = np.empty((n_row, n_col), dtype=object)
@@ -238,9 +241,9 @@ def fig_zeroshot_bars(zs, diff, check):
                     fmt="none", ecolor=OI["black"], elinewidth=0.7, capsize=2)
         ax.set_ylabel(ylab)
         ax.set_xticks(xs)
-        ax.set_xticklabels([label(k) for k in keys], fontsize=7)
+        ax.set_xticklabels([BAR_LABELS[k] for k in keys], fontsize=7)
         ax.set_ylim(bottom=0)
-        ax.tick_params(axis="x", length=0)
+        ax.tick_params(axis="x", length=0, pad=1)
         # baselines as lines, legend above the panel, outside the axes
         if mkey == "map":
             lines = [(base["train_label_frequency_prior"], "--", "train prior"),
