@@ -1,0 +1,299 @@
+{
+  "script": "eval_translation.py",
+  "split": "validation",
+  "prereg": "PREREG.md (H1: pixel metrics vs semantic fidelity; H2: ensemble std flags wrong pixels)",
+  "ensemble": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mode": "generators in eval() mode: BatchNorm running stats, dropout off; each member deterministic given its seed; ensemble uncertainty comes from the training seeds only",
+    "generator": "/home/chahat/ckpt/pix2pix/seed{0,1,2}/G_final.pt",
+    "std_ddof": 0
+  },
+  "preprocessing": "input: VV, VH clipped to train p1/p99, [-1, 1], reflect-pad 2 -> 64x64; output cropped to 60x60, [0, 1]; target: s2_rgb clipped to train p1/p99, [0, 1]",
+  "n_patches": 12234,
+  "n_valid": 12086,
+  "outputs": {
+    "members": "/home/chahat/data/translations/validation_members.npy",
+    "mean": "/home/chahat/data/translations/validation_mean.npy",
+    "std": "/home/chahat/data/translations/validation_std.npy"
+  },
+  "pixel_metrics": {
+    "ensemble_mean": {
+      "psnr": {
+        "mean": 21.577388763427734,
+        "ci95": [
+          21.476361862993805,
+          21.67823203429518
+        ]
+      },
+      "ssim": {
+        "mean": 0.42304748177604007,
+        "ci95": [
+          0.41969062012157654,
+          0.4265899832021035
+        ]
+      },
+      "lpips": {
+        "mean": 0.23121266067028046,
+        "ci95": [
+          0.2292060341048298,
+          0.23313181006513264
+        ]
+      }
+    },
+    "member_seed0": {
+      "psnr": {
+        "mean": 20.79856300354004,
+        "ci95": [
+          20.70268882380408,
+          20.90078655066705
+        ]
+      },
+      "ssim": {
+        "mean": 0.37530174379371295,
+        "ci95": [
+          0.37215361872424196,
+          0.3787424034267977
+        ]
+      },
+      "lpips": {
+        "mean": 0.23892931640148163,
+        "ci95": [
+          0.2368778480215517,
+          0.24101198840980392
+        ]
+      }
+    },
+    "member_seed1": {
+      "psnr": {
+        "mean": 20.841657638549805,
+        "ci95": [
+          20.74073812143309,
+          20.94812314180118
+        ]
+      },
+      "ssim": {
+        "mean": 0.37308630916194935,
+        "ci95": [
+          0.36974536241342676,
+          0.37667136315624133
+        ]
+      },
+      "lpips": {
+        "mean": 0.24029824137687683,
+        "ci95": [
+          0.23827964633847434,
+          0.2422860760657477
+        ]
+      }
+    },
+    "member_seed2": {
+      "psnr": {
+        "mean": 20.943889617919922,
+        "ci95": [
+          20.84487541023418,
+          21.045509720250568
+        ]
+      },
+      "ssim": {
+        "mean": 0.3816537086704627,
+        "ci95": [
+          0.3783772163680185,
+          0.38506601309458793
+        ]
+      },
+      "lpips": {
+        "mean": 0.2395724505186081,
+        "ci95": [
+          0.23741752113807893,
+          0.24170519238660632
+        ]
+      }
+    }
+  },
+  "h2_tau_validation_error_p75": 0.09373500198125839,
+  "h2": {
+    "tau": 0.09373500198125839,
+    "n_pixels_sampled": 2000000,
+    "sampled_from_pool": 43509600,
+    "frac_wrong": 0.2499295,
+    "overall_mean_error": 0.07776878029108047,
+    "auroc": 0.7109317479173206,
+    "auroc_ci95": [
+      0.706573442036376,
+      0.714963501323127
+    ],
+    "spearman_std_error": 0.42162045403486603,
+    "mean_error_by_std_decile": [
+      {
+        "decile": 1,
+        "count": 200000,
+        "std_range": [
+          4.859159119519063e-08,
+          0.007761240191757681
+        ],
+        "mean_error": 0.037065520882606506,
+        "frac_wrong": 0.072435
+      },
+      {
+        "decile": 2,
+        "count": 200000,
+        "std_range": [
+          0.007761240191757681,
+          0.011315382085740566
+        ],
+        "mean_error": 0.04930804669857025,
+        "frac_wrong": 0.11624
+      },
+      {
+        "decile": 3,
+        "count": 200000,
+        "std_range": [
+          0.011315382085740566,
+          0.014670635014772416
+        ],
+        "mean_error": 0.05562962219119072,
+        "frac_wrong": 0.143765
+      },
+      {
+        "decile": 4,
+        "count": 200000,
+        "std_range": [
+          0.014670635014772416,
+          0.018294367194175723
+        ],
+        "mean_error": 0.061225879937410355,
+        "frac_wrong": 0.168635
+      },
+      {
+        "decile": 5,
+        "count": 200000,
+        "std_range": [
+          0.018294367194175723,
+          0.02253998164087534
+        ],
+        "mean_error": 0.06696610897779465,
+        "frac_wrong": 0.197595
+      },
+      {
+        "decile": 6,
+        "count": 200000,
+        "std_range": [
+          0.02253998164087534,
+          0.027816037088632607
+        ],
+        "mean_error": 0.07344167679548264,
+        "frac_wrong": 0.229415
+      },
+      {
+        "decile": 7,
+        "count": 200000,
+        "std_range": [
+          0.027816037088632607,
+          0.034883640706539154
+        ],
+        "mean_error": 0.08181000500917435,
+        "frac_wrong": 0.273765
+      },
+      {
+        "decile": 8,
+        "count": 200000,
+        "std_range": [
+          0.034883640706539154,
+          0.04538902714848518
+        ],
+        "mean_error": 0.09072387963533401,
+        "frac_wrong": 0.319595
+      },
+      {
+        "decile": 9,
+        "count": 200000,
+        "std_range": [
+          0.04538902714848518,
+          0.06569068729877472
+        ],
+        "mean_error": 0.10472019761800766,
+        "frac_wrong": 0.39252
+      },
+      {
+        "decile": 10,
+        "count": 200000,
+        "std_range": [
+          0.06569068729877472,
+          0.46056678891181946
+        ],
+        "mean_error": 0.15679675340652466,
+        "frac_wrong": 0.58533
+      }
+    ],
+    "reliability_fig": "/home/chahat/sarosetta/results/translation_validation_reliability.png",
+    "std_definition": "per-pixel std across the 3 seed members, averaged over RGB",
+    "wrong_definition": "|mean - target| (RGB avg) > tau = p75 of validation error"
+  },
+  "h1": {
+    "clip_model": "open_clip ViT-L-14-quickgelu, pretrained=openai (clip_embed.py)",
+    "translated_embeddings": "/home/chahat/data/clip_l14/validation_translated.npy",
+    "optical_embeddings": "/home/chahat/data/clip_l14/validation_optical.npy",
+    "semantic_fidelity": {
+      "mean": 0.8128368653062359,
+      "ci95": [
+        0.8117397887596187,
+        0.8138710874424862
+      ]
+    },
+    "clip_zero_shot_ap_translated": {
+      "mean": 0.4245938289141759,
+      "ci95": [
+        0.42051611373439973,
+        0.4288895884142847
+      ],
+      "n_patches": 12086
+    },
+    "spearman_vs_fidelity": {
+      "psnr": {
+        "rho": 0.1531372189836959,
+        "ci95": [
+          0.13563760161189375,
+          0.17198293970421408
+        ]
+      },
+      "ssim": {
+        "rho": 0.08476719233068884,
+        "ci95": [
+          0.06643032315365778,
+          0.10443210845159923
+        ]
+      },
+      "lpips": {
+        "rho": -0.19781760448621213,
+        "ci95": [
+          -0.21615140263690924,
+          -0.17943692398722078
+        ]
+      }
+    },
+    "h1_decision": {
+      "rule": "PREREG H1: supported only if |rho(PSNR, fidelity)| < 0.3 and |rho(SSIM, fidelity)| < 0.3 (test patches; LPIPS reported only)",
+      "supported": true
+    },
+    "psnr_fidelity_fig": "/home/chahat/sarosetta/results/translation_validation_psnr_fidelity.png",
+    "note": "validation preview; PREREG H1 is evaluated across test patches"
+  },
+  "example_grid": null,
+  "bootstrap": {
+    "n_resamples": 1000,
+    "seed": 0,
+    "unit": "patches (valid rows of the split)"
+  },
+  "runtime_sec": {
+    "inference_sec": 12.620011806488037,
+    "pixel_metrics_sec": 57.89197039604187,
+    "h2_sec": 86.06172728538513,
+    "h1_clip_sec": 169.1917188167572,
+    "total_sec": 329.13949823379517
+  },
+  "total_runtime_sec": 329.13949823379517
+}
