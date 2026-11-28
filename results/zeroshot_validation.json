@@ -12,8 +12,8 @@
       "n": 12086,
       "map": 0.28882304435716233,
       "map_ci95": [
-        0.285719129267597,
-        0.29197071080220593
+        0.28581396616655247,
+        0.29184008226606223
       ],
       "retrieval_ap_macro": 0.19235967607028,
       "retrieval_ap_ci95": [
@@ -49,8 +49,8 @@
       "n": 12086,
       "map": 0.4245718130419481,
       "map_ci95": [
-        0.4204242479622339,
-        0.4288664687433739
+        0.4204501943073148,
+        0.42883865723793474
       ],
       "retrieval_ap_macro": 0.203371450974326,
       "retrieval_ap_ci95": [
@@ -80,14 +80,63 @@
         "Marine waters": 0.0709216247185968
       }
     },
+    "c_route2_ensemble": {
+      "group": "primary",
+      "source": {
+        "files": [
+          "/home/chahat/data/route2/seed0_frac1.0_s1-20m/validation.npy",
+          "/home/chahat/data/route2/seed1_frac1.0_s1-20m/validation.npy",
+          "/home/chahat/data/route2/seed2_frac1.0_s1-20m/validation.npy"
+        ],
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "combination": "L2-normalised mean of seeds"
+      },
+      "n": 12086,
+      "map": 0.5170302545133701,
+      "map_ci95": [
+        0.5126485310009916,
+        0.5214952764087829
+      ],
+      "retrieval_ap_macro": 0.28497407903521416,
+      "retrieval_ap_ci95": [
+        0.2778059892480696,
+        0.29394095555021377
+      ],
+      "r_precision_macro": 0.3000154694041917,
+      "per_class_ap": {
+        "Urban fabric": 0.3068951328939108,
+        "Industrial or commercial units": 0.32593056923626706,
+        "Arable land": 0.6862968612435094,
+        "Permanent crops": 0.13766239176943607,
+        "Pastures": 0.2577442852086494,
+        "Complex cultivation patterns": 0.25092731342198493,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.34709908060427364,
+        "Agro-forestry areas": 0.12269082045572322,
+        "Broad-leaved forest": 0.4358248369228723,
+        "Coniferous forest": 0.46662183435999555,
+        "Mixed forest": 0.49177816640908384,
+        "Natural grassland and sparsely vegetated areas": 0.045866963021577487,
+        "Moors, heathland and sclerophyllous vegetation": 0.0641226023962081,
+        "Transitional woodland, shrub": 0.45495360920794753,
+        "Beaches, dunes, sands": 0.269366387411803,
+        "Inland wetlands": 0.07124254370147232,
+        "Coastal wetlands": 0.061734821905903244,
+        "Inland waters": 0.41835011556881013,
+        "Marine waters": 0.1993991659296408
+      }
+    },
     "d_clip_optical": {
       "group": "primary",
       "source": "/home/chahat/data/clip_l14/validation_optical.npy",
       "n": 12086,
       "map": 0.4951747154645295,
       "map_ci95": [
-        0.4909006427836383,
-        0.49964168372626294
+        0.49078225929183356,
+        0.4994744722127906
       ],
       "retrieval_ap_macro": 0.25843804342808196,
       "retrieval_ap_ci95": [
@@ -127,8 +176,8 @@
       "n": 12086,
       "map": 0.42942033321162737,
       "map_ci95": [
-        0.42516480489986297,
-        0.4337061931558003
+        0.4252568021727816,
+        0.4335389773059883
       ],
       "retrieval_ap_macro": 0.20209091421197828,
       "retrieval_ap_ci95": [
@@ -168,8 +217,8 @@
       "n": 12086,
       "map": 0.41206680573251775,
       "map_ci95": [
-        0.4079125349634917,
-        0.41629242592854754
+        0.40788872408925003,
+        0.41618260009899405
       ],
       "retrieval_ap_macro": 0.19987222172740768,
       "retrieval_ap_ci95": [
@@ -209,8 +258,8 @@
       "n": 12086,
       "map": 0.42125072265280994,
       "map_ci95": [
-        0.41708487237865227,
-        0.42555167135384714
+        0.4169814773213586,
+        0.4254427422521028
       ],
       "retrieval_ap_macro": 0.20095331078699075,
       "retrieval_ap_ci95": [
@@ -240,9 +289,251 @@
         "Marine waters": 0.08192894382892749
       }
     },
-    "c_route2_ensemble": {
-      "group": "primary",
-      "skipped": "route-2 embeddings not found: no /home/chahat/data/route2/seed{0,1,2}_frac1.0_s1-20m/validation.npy locally and gs copy from gs://sarosetta-chahat/ckpt/route2 failed (bucket has no such objects)"
+    "route2_member_seed0": {
+      "group": "secondary",
+      "source": "/home/chahat/data/route2/seed0_frac1.0_s1-20m/validation.npy",
+      "n": 12086,
+      "map": 0.5077391611162843,
+      "map_ci95": [
+        0.5034362608335547,
+        0.5123700170756681
+      ],
+      "retrieval_ap_macro": 0.2699670735151748,
+      "retrieval_ap_ci95": [
+        0.26422592694179275,
+        0.2781959548997222
+      ],
+      "r_precision_macro": 0.2895139664315889,
+      "per_class_ap": {
+        "Urban fabric": 0.2938531860748014,
+        "Industrial or commercial units": 0.28573169193115744,
+        "Arable land": 0.6615234332101279,
+        "Permanent crops": 0.1257969827792515,
+        "Pastures": 0.2568181316682588,
+        "Complex cultivation patterns": 0.2515131079660108,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.3434326242483344,
+        "Agro-forestry areas": 0.11459492609040416,
+        "Broad-leaved forest": 0.42994298583919754,
+        "Coniferous forest": 0.4636727759827831,
+        "Mixed forest": 0.49033793604262227,
+        "Natural grassland and sparsely vegetated areas": 0.040002079843739574,
+        "Moors, heathland and sclerophyllous vegetation": 0.06295692016160441,
+        "Transitional woodland, shrub": 0.4402777892657308,
+        "Beaches, dunes, sands": 0.1750539584043905,
+        "Inland wetlands": 0.06486455622743834,
+        "Coastal wetlands": 0.057536077445572056,
+        "Inland waters": 0.38384323579687596,
+        "Marine waters": 0.18762199781001976
+      }
+    },
+    "route2_member_seed1": {
+      "group": "secondary",
+      "source": "/home/chahat/data/route2/seed1_frac1.0_s1-20m/validation.npy",
+      "n": 12086,
+      "map": 0.5091287972556905,
+      "map_ci95": [
+        0.5047800808603476,
+        0.5136146556583607
+      ],
+      "retrieval_ap_macro": 0.2691899936257307,
+      "retrieval_ap_ci95": [
+        0.26376617711311795,
+        0.27878469330783995
+      ],
+      "r_precision_macro": 0.28524583148384697,
+      "per_class_ap": {
+        "Urban fabric": 0.2871742430638023,
+        "Industrial or commercial units": 0.27215177075658575,
+        "Arable land": 0.6660484638823503,
+        "Permanent crops": 0.1251592862462468,
+        "Pastures": 0.2605712439013871,
+        "Complex cultivation patterns": 0.24838148818579442,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.3345850669956475,
+        "Agro-forestry areas": 0.11261455875827547,
+        "Broad-leaved forest": 0.42499618852483667,
+        "Coniferous forest": 0.4593981531249853,
+        "Mixed forest": 0.4831045590669861,
+        "Natural grassland and sparsely vegetated areas": 0.04192650108189932,
+        "Moors, heathland and sclerophyllous vegetation": 0.05612550877460751,
+        "Transitional woodland, shrub": 0.4451116831353892,
+        "Beaches, dunes, sands": 0.18954853215783554,
+        "Inland wetlands": 0.06988995205448872,
+        "Coastal wetlands": 0.04642506544010886,
+        "Inland waters": 0.3985742225850404,
+        "Marine waters": 0.19282339115261637
+      }
+    },
+    "route2_member_seed2": {
+      "group": "secondary",
+      "source": "/home/chahat/data/route2/seed2_frac1.0_s1-20m/validation.npy",
+      "n": 12086,
+      "map": 0.5071740173233079,
+      "map_ci95": [
+        0.5027902826308606,
+        0.5119472481701192
+      ],
+      "retrieval_ap_macro": 0.26546530556282777,
+      "retrieval_ap_ci95": [
+        0.2592687124567238,
+        0.2752364932309402
+      ],
+      "r_precision_macro": 0.28675239815916626,
+      "per_class_ap": {
+        "Urban fabric": 0.2768944417659623,
+        "Industrial or commercial units": 0.21533808872717225,
+        "Arable land": 0.6582144592296129,
+        "Permanent crops": 0.12800530280878294,
+        "Pastures": 0.25772583659102183,
+        "Complex cultivation patterns": 0.24880899271090334,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.33712596253009813,
+        "Agro-forestry areas": 0.1158745819298195,
+        "Broad-leaved forest": 0.42388115783861513,
+        "Coniferous forest": 0.4625844011909159,
+        "Mixed forest": 0.4800181932043804,
+        "Natural grassland and sparsely vegetated areas": 0.04467689946223974,
+        "Moors, heathland and sclerophyllous vegetation": 0.058718483185698014,
+        "Transitional woodland, shrub": 0.4509733241001253,
+        "Beaches, dunes, sands": 0.2211599328515899,
+        "Inland wetlands": 0.0630916370241246,
+        "Coastal wetlands": 0.034619613914266795,
+        "Inland waters": 0.37802004833277847,
+        "Marine waters": 0.1881094482956198
+      }
+    },
+    "route2_ensemble_frac0.5": {
+      "group": "secondary",
+      "source": {
+        "files": [
+          "/home/chahat/data/route2/seed0_frac0.5_s1-20m/validation.npy"
+        ],
+        "seeds": [
+          0
+        ],
+        "combination": "L2-normalised mean of available seeds"
+      },
+      "n": 12086,
+      "map": 0.5021157138874855,
+      "map_ci95": [
+        0.49785809012834353,
+        0.5065175217584884
+      ],
+      "retrieval_ap_macro": 0.263658802790799,
+      "retrieval_ap_ci95": [
+        0.258774146611446,
+        0.270934467261085
+      ],
+      "r_precision_macro": 0.2784716444042628,
+      "per_class_ap": {
+        "Urban fabric": 0.2837409172913493,
+        "Industrial or commercial units": 0.2713914284420029,
+        "Arable land": 0.6643328051913849,
+        "Permanent crops": 0.118705600591535,
+        "Pastures": 0.259798074861898,
+        "Complex cultivation patterns": 0.24786720163961704,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.33155682082733706,
+        "Agro-forestry areas": 0.10556880207349434,
+        "Broad-leaved forest": 0.42407120196617165,
+        "Coniferous forest": 0.4604745297135161,
+        "Mixed forest": 0.49484162517944297,
+        "Natural grassland and sparsely vegetated areas": 0.04104333682356534,
+        "Moors, heathland and sclerophyllous vegetation": 0.049056000434305684,
+        "Transitional woodland, shrub": 0.44753163217941416,
+        "Beaches, dunes, sands": 0.1354053532869476,
+        "Inland wetlands": 0.07190252262117502,
+        "Coastal wetlands": 0.026969335535728566,
+        "Inland waters": 0.4010291137331021,
+        "Marine waters": 0.17423095063319377
+      }
+    },
+    "route2_ensemble_frac0.25": {
+      "group": "secondary",
+      "source": {
+        "files": [
+          "/home/chahat/data/route2/seed0_frac0.25_s1-20m/validation.npy"
+        ],
+        "seeds": [
+          0
+        ],
+        "combination": "L2-normalised mean of available seeds"
+      },
+      "n": 12086,
+      "map": 0.49907921974551017,
+      "map_ci95": [
+        0.4946532722437619,
+        0.5036032875311387
+      ],
+      "retrieval_ap_macro": 0.26412351609960893,
+      "retrieval_ap_ci95": [
+        0.26057824860686757,
+        0.27180999615218593
+      ],
+      "r_precision_macro": 0.283594636146869,
+      "per_class_ap": {
+        "Urban fabric": 0.3177241992941721,
+        "Industrial or commercial units": 0.26243902352718246,
+        "Arable land": 0.672567178698426,
+        "Permanent crops": 0.10696021147055645,
+        "Pastures": 0.26411615119348936,
+        "Complex cultivation patterns": 0.24563693004520154,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.3458247570595941,
+        "Agro-forestry areas": 0.10489194445323503,
+        "Broad-leaved forest": 0.4269899347103078,
+        "Coniferous forest": 0.4618124770184613,
+        "Mixed forest": 0.4969956630730652,
+        "Natural grassland and sparsely vegetated areas": 0.04194991117168796,
+        "Moors, heathland and sclerophyllous vegetation": 0.04563637149693647,
+        "Transitional woodland, shrub": 0.4354466391679197,
+        "Beaches, dunes, sands": 0.060270277441674375,
+        "Inland wetlands": 0.06666039593907977,
+        "Coastal wetlands": 0.03962492330516335,
+        "Inland waters": 0.44319453899125505,
+        "Marine waters": 0.17960527783516125
+      }
+    },
+    "route2_ensemble_10m": {
+      "group": "secondary",
+      "source": {
+        "files": [
+          "/home/chahat/data/route2/seed0_frac1.0_s1-10m/validation.npy"
+        ],
+        "seeds": [
+          0
+        ],
+        "combination": "L2-normalised mean of available seeds"
+      },
+      "n": 12086,
+      "map": 0.5123087642467777,
+      "map_ci95": [
+        0.5079624184677297,
+        0.5166688946881164
+      ],
+      "retrieval_ap_macro": 0.27172211157956455,
+      "retrieval_ap_ci95": [
+        0.2657256402316519,
+        0.2809100856642882
+      ],
+      "r_precision_macro": 0.29303270135359627,
+      "per_class_ap": {
+        "Urban fabric": 0.2927872867959056,
+        "Industrial or commercial units": 0.2911527522738999,
+        "Arable land": 0.6639786621492897,
+        "Permanent crops": 0.1294244384756754,
+        "Pastures": 0.2693464908777506,
+        "Complex cultivation patterns": 0.25512725478112114,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.3424037286814058,
+        "Agro-forestry areas": 0.1183217784430275,
+        "Broad-leaved forest": 0.430384592984002,
+        "Coniferous forest": 0.4662850552387914,
+        "Mixed forest": 0.49440071630848226,
+        "Natural grassland and sparsely vegetated areas": 0.04450584224111081,
+        "Moors, heathland and sclerophyllous vegetation": 0.062223955261665936,
+        "Transitional woodland, shrub": 0.43747666727352474,
+        "Beaches, dunes, sands": 0.17769561751981425,
+        "Inland wetlands": 0.07214933804672437,
+        "Coastal wetlands": 0.03926472890179939,
+        "Inland waters": 0.38630031406606086,
+        "Marine waters": 0.18949089969167568
+      }
     }
   },
   "baselines": {
@@ -261,6 +552,7 @@
   "failure_analysis": {
     "inputs": [
       "b_clip_translated",
+      "c_route2_ensemble",
       "d_clip_optical"
     ],
     "season": [
@@ -291,6 +583,34 @@
         "n": 3542,
         "map": 0.4403766158983523,
         "retrieval_ap_macro": 0.20899166797322458
+      },
+      {
+        "input": "c_route2_ensemble",
+        "season": "DJF",
+        "n": 1811,
+        "map": 0.49564670722013515,
+        "retrieval_ap_macro": 0.25066562860506947
+      },
+      {
+        "input": "c_route2_ensemble",
+        "season": "MAM",
+        "n": 4048,
+        "map": 0.5212631898210021,
+        "retrieval_ap_macro": 0.28420533020941147
+      },
+      {
+        "input": "c_route2_ensemble",
+        "season": "JJA",
+        "n": 2685,
+        "map": 0.5051852142947583,
+        "retrieval_ap_macro": 0.3139810042613132
+      },
+      {
+        "input": "c_route2_ensemble",
+        "season": "SON",
+        "n": 3542,
+        "map": 0.5321049623083413,
+        "retrieval_ap_macro": 0.3089685557131838
       },
       {
         "input": "d_clip_optical",
@@ -343,6 +663,20 @@
           "retrieval_ap_macro": 0.2028341834664765
         },
         {
+          "input": "c_route2_ensemble",
+          "group": "alpine (AT/CH/XK)",
+          "n": 1265,
+          "map": 0.5396301593321418,
+          "retrieval_ap_macro": 0.32761489491783996
+        },
+        {
+          "input": "c_route2_ensemble",
+          "group": "rest",
+          "n": 10821,
+          "map": 0.5143882732181341,
+          "retrieval_ap_macro": 0.283906119038615
+        },
+        {
           "input": "d_clip_optical",
           "group": "alpine (AT/CH/XK)",
           "n": 1265,
@@ -371,16 +705,13 @@
       "auroc": 0.5262878417933098
     }
   },
-  "secondary_notes": [
-    "route2_ensemble_frac0.5: skipped (main route-2 embeddings unavailable)",
-    "route2_ensemble_frac0.25: skipped (main route-2 embeddings unavailable)",
-    "route2_ensemble_10m: skipped (main route-2 embeddings unavailable)"
-  ],
+  "secondary_notes": [],
   "bootstrap": {
-    "map_ci_resamples": 10000,
-    "retrieval_ci_resamples": 1000,
+    "hypothesis_ci_resamples": 10000,
+    "per_input_ci_resamples": 1000,
     "seed": 0,
-    "unit": "patches (valid rows of the split)"
+    "unit": "patches (valid rows of the split)",
+    "note": "hypothesis CIs (test only) use the paired 10,000-resample bootstrap; per-input CIs in 'inputs' and the bar chart use 1,000"
   },
   "figures": {
     "bars": "/home/chahat/sarosetta/results/zeroshot_validation_bars.png",
@@ -394,10 +725,11 @@
     "alpine": "/home/chahat/sarosetta/results/zeroshot_validation_alpine.csv"
   },
   "runtime_sec": {
-    "primary_metrics_sec": 6.789453744888306,
-    "secondary_route1_sec": 246.0853762626648,
-    "secondary_route2_ablation_sec": 1.0013580322265625e-05,
-    "bootstrap_sec": 206.35972213745117,
-    "total_sec": 688.1465032100677
+    "primary_metrics_sec": 9.003458976745605,
+    "secondary_route1_sec": 245.1153290271759,
+    "secondary_route2_members_sec": 6.940805196762085,
+    "secondary_route2_ablation_sec": 21.340176105499268,
+    "bootstrap_sec": 432.49992084503174,
+    "total_sec": 942.7903764247894
   }
 }

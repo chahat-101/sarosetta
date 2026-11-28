@@ -321,15 +321,28 @@ def reliability_fig(h2, split, subtitle, path):
 # --------------------------------------------------------------------- H1 ---
 
 def per_patch_ap(labels, sims):
-    """Sample-wise ranking AP per patch (same definition as sklearn's
-    label_ranking_average_precision_score, computed per sample for bootstrap)."""
+    """Sample-wise ranking AP per patch, with sklearn's tie rule: a tied
+    positive is ranked at the end of its whole tie block, so its precision is
+    (#positives with score >= its own) / (#strictly greater + tie-block size).
+    The mean over patches equals sklearn's
+    label_ranking_average_precision_score exactly (callers assert this)."""
     n, c = labels.shape
     assert (labels.sum(axis=1) > 0).all(), "patch with no labels; AP undefined"
-    order = np.argsort(-sims, axis=1, kind="stable")
-    ls = np.take_along_axis(labels, order, axis=1)
-    cum = np.cumsum(ls, axis=1)
-    prec = cum / np.arange(1, c + 1)
-    aps = np.where(ls == 1, prec, 0.0).sum(axis=1) / labels.sum(axis=1)
+    aps = np.empty(n)
+    for i in range(n):
+        s = sims[i]
+        order = np.argsort(-s, kind="stable")
+        sv = s[order]
+        ls = labels[i][order]                # labels sorted by score
+        starts = np.flatnonzero(np.r_[True, sv[1:] != sv[:-1]])
+        ends = np.r_[starts[1:], c]
+        block = np.repeat(np.arange(len(starts)), ends - starts)
+        cum = np.cumsum(ls)
+        pos = np.flatnonzero(ls > 0)          # positives in sorted order
+        b = block[pos]
+        k = ends[b]                           # rank: strictly greater + tie block
+        poscnt = cum[ends[b] - 1]             # positives with score >= s_p
+        aps[i] = (poscnt / k).sum() / ls.sum()
     return aps
 
 
