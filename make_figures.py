@@ -9,10 +9,12 @@ full-width 6.9 in figures.
   example_grid.pdf        6 test patches (seed-0 pick, as in the eval), 9 panels
   reliability.pdf         H2: error by ensemble-std decile (translation_test.json)
   psnr_fidelity.pdf       per-patch PSNR vs CLIP fidelity + rho from the JSON
-  zeroshot_bars.pdf       mAP and retrieval AP per input, prior and chance lines
+  zeroshot_bars.pdf       mAP and retrieval AP for (a)-(d) (+ diffusion when it
+                          exists), with prior/constant-centroid and chance lines
   season.pdf              mAP / retrieval AP by season for (b), (c), (d)
   per_class_heatmap.pdf   per-class retrieval AP, inputs x 19 classes (appendix)
 
+The constant-centroid baseline comes from results/check_route2.json.
 If results/diffusion_test.json exists, the diffusion mean joins the bar
 chart and the season plot; otherwise it is left out without failing.
 
@@ -75,6 +77,16 @@ def label(key):
     return LABELS.get(key, key)
 
 
+PNG_DIR = None                    # set from main(); extra PNG copies go here
+
+
+def save(fig, name):
+    """PDF to paper/figs; PNG copy to PNG_DIR when requested."""
+    fig.savefig(FIGS / f"{name}.pdf")
+    if PNG_DIR is not None:
+        fig.savefig(Path(PNG_DIR) / f"{name}.png", dpi=150)
+
+
 # ----------------------------------------------------------- example grid ----
 
 def fig_example_grid(tr_test):
@@ -101,7 +113,15 @@ def fig_example_grid(tr_test):
 
     vmax_std, vmax_err = float(std.max()), float(err.max())
     n_col, n_row = 9, 6
-    fig, axes = plt.subplots(n_row, n_col, figsize=(FULL, FULL / n_col * n_row + 0.55))
+    fig = plt.figure(figsize=(FULL, 5.3))
+    outer = fig.add_gridspec(2, 1, height_ratios=[n_row, 0.18], hspace=0.07,
+                             left=0.01, right=0.99, bottom=0.02, top=0.94)
+    inner_img = outer[0].subgridspec(n_row, n_col, wspace=0.04, hspace=0.06)
+    inner_cb = outer[1].subgridspec(1, n_col)
+    axes = np.empty((n_row, n_col), dtype=object)
+    for r in range(n_row):
+        for c in range(n_col):
+            axes[r, c] = fig.add_subplot(inner_img[r, c])
     for r in range(n_row):
         imgs = [fc[r], members[r, 0].transpose(1, 2, 0), members[r, 1].transpose(1, 2, 0),
                 members[r, 2].transpose(1, 2, 0), mean[r].transpose(1, 2, 0)]
@@ -114,16 +134,19 @@ def fig_example_grid(tr_test):
         for c in range(n_col):
             axes[r, c].set_xticks([])
             axes[r, c].set_yticks([])
-    heads = ["SAR (VV, VH, VV-VH)", "member s0", "member s1", "member s2",
-             "ensemble mean", "member std", "target", "|mean - target|",
-             f"wrong mask (err > tau)"]
+    heads = ["SAR", "s0", "s1", "s2", "mean", "std", "optical", "error", "wrong"]
     for c, h in enumerate(heads):
-        axes[0, c].set_title(h, fontsize=6.5, pad=2.5)
-    fig.colorbar(axes[0, 5].images[0], ax=axes[:, 5].tolist(), shrink=0.7,
-                 pad=0.03, label="std (RGB avg)")
-    fig.colorbar(axes[0, 7].images[0], ax=axes[:, 7].tolist(), shrink=0.7,
-                 pad=0.03, label="error (RGB avg)")
-    fig.savefig(FIGS / "example_grid.pdf")
+        axes[0, c].set_title(h, fontsize=7, pad=3)
+    # two horizontal colourbars in a bottom row, under std and error only
+    cax_std = fig.add_subplot(inner_cb[0, 5])
+    cbar = fig.colorbar(axes[0, 5].images[0], cax=cax_std, orientation="horizontal")
+    cbar.set_label("std (RGB avg)", fontsize=7)
+    cbar.ax.tick_params(labelsize=7)
+    cax_err = fig.add_subplot(inner_cb[0, 7])
+    cbar = fig.colorbar(axes[0, 7].images[0], cax=cax_err, orientation="horizontal")
+    cbar.set_label("error (RGB avg)", fontsize=7)
+    cbar.ax.tick_params(labelsize=7)
+    save(fig, "example_grid")
     plt.close(fig)
 
 
@@ -153,7 +176,7 @@ def fig_reliability(tr_test):
     h2_, l2 = ax2.get_legend_handles_labels()
     ax.legend(h1 + h2_, l1 + l2, fontsize=6.5, loc="upper left")
     fig.tight_layout()
-    fig.savefig(FIGS / "reliability.pdf")
+    save(fig, "reliability")
     plt.close(fig)
 
 
@@ -180,55 +203,61 @@ def fig_psnr_fidelity(tr_test):
             f"95% CI [{rho['ci95'][0]:.2f}, {rho['ci95'][1]:.2f}]",
             transform=ax.transAxes, fontsize=7, va="bottom")
     fig.tight_layout()
-    fig.savefig(FIGS / "psnr_fidelity.pdf", dpi=300)
+    save(fig, "psnr_fidelity")
     plt.close(fig)
 
 
 # ------------------------------------------------------------------ bars ----
 
-def fig_zeroshot_bars(zs, diff):
-    keys = [k for k, v in zs["inputs"].items() if "skipped" not in v]
-    names = [label(k) for k in keys]
-    mapv = [zs["inputs"][k]["map"] for k in keys]
-    mlo = [zs["inputs"][k]["map_ci95"][0] for k in keys]
-    mhi = [zs["inputs"][k]["map_ci95"][1] for k in keys]
-    rap = [zs["inputs"][k]["retrieval_ap_macro"] for k in keys]
-    rlo = [zs["inputs"][k]["retrieval_ap_ci95"][0] for k in keys]
-    rhi = [zs["inputs"][k]["retrieval_ap_ci95"][1] for k in keys]
-    cols = [COLORS.get(k, OI["sky"]) for k in keys]
+def fig_zeroshot_bars(zs, diff, check):
+    keys = [k for k in ("a_clip_sar_raw", "b_clip_translated",
+                        "c_route2_ensemble", "d_clip_optical")]
     if diff is not None:
-        d = diff["secondary"]["diffusion_mean"]
-        keys = keys + ["diffusion_mean"]
-        names.append(label("diffusion_mean"))
-        mapv.append(d["map"]["mean"]); mlo.append(d["map"]["ci95"][0]); mhi.append(d["map"]["ci95"][1])
-        rap.append(d["retrieval_ap_macro"]["mean"])
-        rlo.append(d["retrieval_ap_macro"]["ci95"][0])
-        rhi.append(d["retrieval_ap_macro"]["ci95"][1])
-        cols.append(COLORS["diffusion_mean"])
-    xs = np.arange(len(keys))
+        keys.append("diffusion_mean")
+    base = zs["baselines"]
+    const = check["splits"]["test"]["constant_baseline"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(FULL, 3.0))
-    for ax, vals, lo, hi, ylab in (
-            (axes[0], mapv, mlo, mhi, "sample-wise mAP"),
-            (axes[1], rap, rlo, rhi, "class-wise retrieval AP")):
-        ax.bar(xs, vals, color=cols, edgecolor=OI["black"], linewidth=0.3)
-        ax.errorbar(xs, vals, yerr=[np.array(vals) - np.array(lo),
-                                    np.array(hi) - np.array(vals)],
-                    fmt="none", ecolor=OI["black"], elinewidth=0.6, capsize=1.8)
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.8))
+    for ax, mkey, ylab in ((axes[0], "map", "sample-wise mAP"),
+                           (axes[1], "retrieval_ap_macro", "class-wise retrieval AP")):
+        entries = []
+        for k in keys:
+            if k == "diffusion_mean":
+                d = diff["secondary"]["diffusion_mean"][mkey]
+                entries.append((d["mean"], d["ci95"][0], d["ci95"][1]))
+            else:
+                cikey = "map_ci95" if mkey == "map" else "retrieval_ap_ci95"
+                entries.append((zs["inputs"][k][mkey],
+                                zs["inputs"][k][cikey][0], zs["inputs"][k][cikey][1]))
+        vals, los, his = zip(*entries)
+        xs = np.arange(len(keys))
+        ax.bar(xs, vals, color=[COLORS.get(k, OI["sky"]) for k in keys],
+               edgecolor=OI["black"], linewidth=0.3)
+        ax.errorbar(xs, vals, yerr=[np.array(vals) - np.array(los),
+                                    np.array(his) - np.array(vals)],
+                    fmt="none", ecolor=OI["black"], elinewidth=0.7, capsize=2)
         ax.set_ylabel(ylab)
         ax.set_xticks(xs)
-        ax.set_xticklabels(names, rotation=60, ha="right", fontsize=6.5)
+        ax.set_xticklabels([label(k) for k in keys], fontsize=7)
         ax.set_ylim(bottom=0)
         ax.tick_params(axis="x", length=0)
-    base = zs["baselines"]
-    axes[0].axhline(base["train_label_frequency_prior"], ls="--", lw=0.8,
-                    color=OI["black"], label="train prior")
-    axes[0].legend(fontsize=6.5)
-    axes[1].axhline(base["retrieval_chance_prevalence"], ls=":", lw=0.8,
-                    color=OI["black"], label="chance (prevalence)")
-    axes[1].legend(fontsize=6.5)
+        # baselines as lines, legend above the panel, outside the axes
+        if mkey == "map":
+            lines = [(base["train_label_frequency_prior"], "--", "train prior"),
+                     (const["map"], ":", "constant centroid")]
+        else:
+            lines = [(base["retrieval_chance_prevalence"], ":", "chance (prevalence)")]
+        handles = []
+        for v, ls, name in lines:
+            ln, = ax.plot([xs[0] - 0.5, xs[-1] + 0.5], [v, v], ls=ls, lw=0.9,
+                          color=OI["black"], label=name)
+            handles.append(ln)
+        ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, 1.02),
+                  ncol=len(handles), fontsize=7, frameon=False,
+                  handlelength=1.6, columnspacing=1.2)
     fig.tight_layout()
-    fig.savefig(FIGS / "zeroshot_bars.pdf")
+    fig.subplots_adjust(top=0.86)      # room above the axes for the legends
+    save(fig, "zeroshot_bars")
     plt.close(fig)
 
 
@@ -253,14 +282,31 @@ def fig_season(zs, diff):
         ax.grid(alpha=0.25, lw=0.4)
     axes[0].legend(fontsize=6.5, ncol=2)
     fig.tight_layout()
-    fig.savefig(FIGS / "season.pdf")
+    save(fig, "season")
     plt.close(fig)
 
 
 # --------------------------------------------------------------- heatmap ----
 
+SHORT_CLASSES = {
+    "Urban fabric": "Urban", "Industrial or commercial units": "Industrial",
+    "Arable land": "Arable", "Permanent crops": "Perm. crops", "Pastures": "Pastures",
+    "Complex cultivation patterns": "Complex cultiv.",
+    "Land principally occupied by agriculture, with significant areas of natural vegetation":
+        "Agri.+natural veg.", "Agro-forestry areas": "Agro-forestry",
+    "Broad-leaved forest": "Broad-leaved", "Coniferous forest": "Coniferous",
+    "Mixed forest": "Mixed forest",
+    "Natural grassland and sparsely vegetated areas": "Nat. grassland",
+    "Moors, heathland and sclerophyllous vegetation": "Moors/heath",
+    "Transitional woodland, shrub": "Trans. woodland", "Beaches, dunes, sands": "Beaches/dunes",
+    "Inland wetlands": "Inland wetlands", "Coastal wetlands": "Coastal wetlands",
+    "Inland waters": "Inland waters", "Marine waters": "Marine waters",
+}
+
+
 def fig_per_class_heatmap(zs):
     classes = json.loads((DATA_DIR / "labels.json").read_text())
+    assert set(classes) == set(SHORT_CLASSES), "class-name mapping out of date"
     keys = [k for k, v in zs["inputs"].items() if "skipped" not in v]
     data = np.full((len(keys), len(classes)), np.nan)
     for r, k in enumerate(keys):
@@ -270,36 +316,46 @@ def fig_per_class_heatmap(zs):
                 data[r, c] = v
     fig, ax = plt.subplots(figsize=(FULL, 0.42 * len(keys) + 1.9))
     im = ax.imshow(data, aspect="auto", cmap="viridis", vmin=0.0)
-    short = [c[:20] + "…" if len(c) > 20 else c for c in classes]
     ax.set_xticks(range(len(classes)))
-    ax.set_xticklabels(short, rotation=90, fontsize=6)
+    ax.set_xticklabels([SHORT_CLASSES[c] for c in classes], rotation=90, fontsize=7)
     ax.set_yticks(range(len(keys)))
-    ax.set_yticklabels([label(k) for k in keys], fontsize=6.5)
+    ax.set_yticklabels([label(k) for k in keys], fontsize=7)
     for r in range(len(keys)):
         for c in range(len(classes)):
             if np.isfinite(data[r, c]):
                 ax.text(c, r, f"{data[r, c]:.2f}", ha="center", va="center",
-                        fontsize=4.5,
+                        fontsize=5,
                         color="white" if data[r, c] < 0.55 * np.nanmax(data) else "black")
     fig.colorbar(im, ax=ax, shrink=0.85, label="class-wise retrieval AP")
     ax.tick_params(length=0)
     fig.tight_layout()
-    fig.savefig(FIGS / "per_class_heatmap.pdf")
+    save(fig, "per_class_heatmap")
     plt.close(fig)
 
 
 # ------------------------------------------------------------------ main ----
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--png-dir", default=None,
+                         help="also write PNG copies of every figure to this directory")
+    args = parser.parse_args()
+    global PNG_DIR
+    PNG_DIR = args.png_dir
+    if PNG_DIR is not None:
+        Path(PNG_DIR).mkdir(parents=True, exist_ok=True)
+
     FIGS.mkdir(parents=True, exist_ok=True)
     tr_test = load("translation_test.json")
     zs_test = load("zeroshot_test.json")
+    check = load("check_route2.json")
     diff = maybe_load("diffusion_test.json")
 
     fig_example_grid(tr_test)
     fig_reliability(tr_test)
     fig_psnr_fidelity(tr_test)
-    fig_zeroshot_bars(zs_test, diff)
+    fig_zeroshot_bars(zs_test, diff, check)
     fig_season(zs_test, diff)
     fig_per_class_heatmap(zs_test)
 
@@ -307,6 +363,8 @@ def main():
     print(f"wrote {len(made)} PDFs to {FIGS}:")
     for name in made:
         print(f"  {name}")
+    if args.png_dir:
+        print(f"PNG copies in {args.png_dir}")
     if diff is None:
         print("results/diffusion_test.json not found: diffusion left out of the "
               "bar chart and season plot (rerun after diffusion sampling)")

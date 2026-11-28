@@ -4,10 +4,11 @@
 Writes booktabs LaTeX tabulars to paper/tables/*.tex, one file per table,
 each with a header comment naming its source JSON(s):
 
-  main_results.tex      zero-shot: all inputs + baselines (mAP, retrieval AP, R-prec)
+  main_results.tex      zero-shot: (a)-(d) + baselines (random, prior,
+                        constant centroid from check_route2.json, chance)
   translation.tex       pixel metrics: pix2pix ensemble + members (+ diffusion)
   hypotheses.tex       H1-H4 (and H5/H6 when results/diffusion_test.json exists)
-  ablation_10m.tex      route-2 data ablation, 10 m run, members
+  ablation_10m.tex      route-1 and route-2 members, route-2 ablation, 10 m run
   season.tex            seasonal breakdown (mAP and retrieval AP)
 
 If results/diffusion_test.json does not exist yet, diffusion rows are simply
@@ -72,14 +73,19 @@ def with_ci(point, ci):
     return f"{f3(point)} {ci3(ci)}"
 
 
+def with_ci2(point, ci):
+    """Two-decimal variant (PSNR)."""
+    return f"{point:.2f} [{ci[0]:.2f}, {ci[1]:.2f}]"
+
+
 # ----------------------------------------------------------- main results ----
 
-def table_main_results(zs, diff):
+def table_main_results(zs, check, diff):
     lines = [r"\begin{tabular}{lccc}", r"\toprule",
              r"Input & sample-wise mAP [95\% CI] & retrieval AP [95\% CI] & R-precision \\",
              r"\midrule"]
-    keys = [k for k, v in zs["inputs"].items() if "skipped" not in v]
-    for k in keys:
+    for k in ("a_clip_sar_raw", "b_clip_translated", "c_route2_ensemble",
+              "d_clip_optical"):
         v = zs["inputs"][k]
         lines.append(f"{label(k)} & {with_ci(v['map'], v['map_ci95'])} & "
                      f"{with_ci(v['retrieval_ap_macro'], v['retrieval_ap_ci95'])} & "
@@ -92,11 +98,14 @@ def table_main_results(zs, diff):
                      f"{f3(d['r_precision_macro'])} \\\\")
     lines.append(r"\midrule")
     b = zs["baselines"]
+    const = check["splits"]["test"]["constant_baseline"]
     lines.append(f"Random label ranking & {f3(b['random_label_ranking'])} & --- & --- \\\\")
     lines.append(f"Train label-frequency prior & {f3(b['train_label_frequency_prior'])} & --- & --- \\\\")
+    lines.append(f"Constant centroid & {f3(const['map'])} & "
+                 f"{f3(const['retrieval_ap_macro'])} & --- \\\\")
     lines.append(f"Retrieval chance (prevalence) & --- & {f3(b['retrieval_chance_prevalence'])} & --- \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
-    write("main_results.tex", ["zeroshot_test.json"] +
+    write("main_results.tex", ["zeroshot_test.json", "check_route2.json"] +
           (["diffusion_test.json"] if diff is not None else []), lines)
 
 
@@ -109,14 +118,14 @@ def table_translation(tr, diff):
     pm = tr["pixel_metrics"]
     for k in ("ensemble_mean", "member_seed0", "member_seed1", "member_seed2"):
         v = pm[k]
-        lines.append(f"{label(k)} & {with_ci(v['psnr']['mean'], v['psnr']['ci95'])} & "
+        lines.append(f"{label(k)} & {with_ci2(v['psnr']['mean'], v['psnr']['ci95'])} & "
                      f"{with_ci(v['ssim']['mean'], v['ssim']['ci95'])} & "
                      f"{with_ci(v['lpips']['mean'], v['lpips']['ci95'])} \\\\")
     if diff is not None:
         d = diff["secondary"]["diffusion_mean"]
         k0 = diff["secondary"]["diffusion_sample_k0"]
         lines.append(f"{label('diffusion_mean')} & "
-                     f"{with_ci(d['psnr']['mean'], d['psnr']['ci95'])} & "
+                     f"{with_ci2(d['psnr']['mean'], d['psnr']['ci95'])} & "
                      f"{with_ci(d['ssim']['mean'], d['ssim']['ci95'])} & "
                      f"{with_ci(d['lpips']['mean'], d['lpips']['ci95'])} \\\\")
         lines.append(f"{label('diffusion_sample_k0')} & --- & --- & "
@@ -185,17 +194,23 @@ def table_hypotheses(tr, zs, diff):
 
 def table_ablation(zs):
     lines = [r"\begin{tabular}{lcc}", r"\toprule",
-             r"Route-2 input & sample-wise mAP [95\% CI] & retrieval AP [95\% CI] \\",
+             r"Input & sample-wise mAP [95\% CI] & retrieval AP [95\% CI] \\",
              r"\midrule"]
-    keys = ["c_route2_ensemble", "route2_ensemble_frac0.5", "route2_ensemble_frac0.25",
-            "route2_ensemble_10m", "route2_member_seed0", "route2_member_seed1",
-            "route2_member_seed2"]
-    for k in keys:
-        v = zs["inputs"].get(k)
-        if v is None or "skipped" in v:
-            continue
-        lines.append(f"{label(k)} & {with_ci(v['map'], v['map_ci95'])} & "
-                     f"{with_ci(v['retrieval_ap_macro'], v['retrieval_ap_ci95'])} \\\\")
+    # route-1 members, then the route-2 ablation / 10 m / members
+    for group in (("route1_member_seed0", "route1_member_seed1", "route1_member_seed2"),
+                  ("c_route2_ensemble", "route2_ensemble_frac0.5",
+                   "route2_ensemble_frac0.25", "route2_ensemble_10m",
+                   "route2_member_seed0", "route2_member_seed1", "route2_member_seed2")):
+        wrote = False
+        for k in group:
+            v = zs["inputs"].get(k)
+            if v is None or "skipped" in v:
+                continue
+            lines.append(f"{label(k)} & {with_ci(v['map'], v['map_ci95'])} & "
+                         f"{with_ci(v['retrieval_ap_macro'], v['retrieval_ap_ci95'])} \\\\")
+            wrote = True
+        if wrote and group[0].startswith("route1"):
+            lines.append(r"\midrule")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("ablation_10m.tex", ["zeroshot_test.json"], lines)
 
@@ -230,9 +245,10 @@ def table_season(zs, diff):
 def main():
     tr = load("translation_test.json")
     zs = load("zeroshot_test.json")
+    check = load("check_route2.json")
     diff = maybe_load("diffusion_test.json")
 
-    table_main_results(zs, diff)
+    table_main_results(zs, check, diff)
     table_translation(tr, diff)
     table_hypotheses(tr, zs, diff)
     table_ablation(zs)
