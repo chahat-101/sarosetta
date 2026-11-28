@@ -1,0 +1,303 @@
+{
+  "script": "eval_translation.py",
+  "split": "test",
+  "prereg": "PREREG.md (H1: pixel metrics vs semantic fidelity; H2: ensemble std flags wrong pixels)",
+  "ensemble": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mode": "generators in eval() mode: BatchNorm running stats, dropout off; each member deterministic given its seed; ensemble uncertainty comes from the training seeds only",
+    "generator": "/home/chahat/ckpt/pix2pix/seed{0,1,2}/G_final.pt",
+    "std_ddof": 0
+  },
+  "preprocessing": "input: VV, VH clipped to train p1/p99, [-1, 1], reflect-pad 2 -> 64x64; output cropped to 60x60, [0, 1]; target: s2_rgb clipped to train p1/p99, [0, 1]",
+  "n_patches": 11982,
+  "n_valid": 11835,
+  "outputs": {
+    "members": "/home/chahat/data/translations/test_members.npy",
+    "mean": "/home/chahat/data/translations/test_mean.npy",
+    "std": "/home/chahat/data/translations/test_std.npy"
+  },
+  "pixel_metrics": {
+    "ensemble_mean": {
+      "psnr": {
+        "mean": 21.648557662963867,
+        "ci95": [
+          21.542916277539746,
+          21.754556625536036
+        ]
+      },
+      "ssim": {
+        "mean": 0.4186236406232942,
+        "ci95": [
+          0.41527853471479226,
+          0.4220640204440472
+        ]
+      },
+      "lpips": {
+        "mean": 0.23173539340496063,
+        "ci95": [
+          0.22978501598305504,
+          0.23369443734252038
+        ]
+      }
+    },
+    "member_seed0": {
+      "psnr": {
+        "mean": 20.900711059570312,
+        "ci95": [
+          20.796489205047155,
+          21.00551831045179
+        ]
+      },
+      "ssim": {
+        "mean": 0.3707768074795697,
+        "ci95": [
+          0.3674777667276742,
+          0.3743260978499849
+        ]
+      },
+      "lpips": {
+        "mean": 0.23878520727157593,
+        "ci95": [
+          0.2366467712043051,
+          0.24087806372577822
+        ]
+      }
+    },
+    "member_seed1": {
+      "psnr": {
+        "mean": 20.932287216186523,
+        "ci95": [
+          20.827670173518104,
+          21.03256163451457
+        ]
+      },
+      "ssim": {
+        "mean": 0.36937405791598515,
+        "ci95": [
+          0.365924457345374,
+          0.37272179210694084
+        ]
+      },
+      "lpips": {
+        "mean": 0.24115438759326935,
+        "ci95": [
+          0.23912301717801396,
+          0.24329636516635136
+        ]
+      }
+    },
+    "member_seed2": {
+      "psnr": {
+        "mean": 20.98516845703125,
+        "ci95": [
+          20.88161291491094,
+          21.088866509821884
+        ]
+      },
+      "ssim": {
+        "mean": 0.37749706530601396,
+        "ci95": [
+          0.3741753745242317,
+          0.38106814130266337
+        ]
+      },
+      "lpips": {
+        "mean": 0.24014419317245483,
+        "ci95": [
+          0.2380226850384083,
+          0.24230566211094562
+        ]
+      }
+    }
+  },
+  "h2_tau_validation_error_p75": 0.09373500198125839,
+  "h2": {
+    "tau": 0.09373500198125839,
+    "n_pixels_sampled": 2000000,
+    "sampled_from_pool": 42606000,
+    "frac_wrong": 0.247941,
+    "overall_mean_error": 0.0775374099612236,
+    "auroc": 0.7111120524696146,
+    "auroc_ci95": [
+      0.7067646928860178,
+      0.7150800549470465
+    ],
+    "spearman_std_error": 0.42683958019502427,
+    "mean_error_by_std_decile": [
+      {
+        "decile": 1,
+        "count": 200000,
+        "std_range": [
+          4.031055311770615e-07,
+          0.007664387859404088
+        ],
+        "mean_error": 0.03529002517461777,
+        "frac_wrong": 0.065415
+      },
+      {
+        "decile": 2,
+        "count": 200000,
+        "std_range": [
+          0.007664387859404088,
+          0.01124327201396227
+        ],
+        "mean_error": 0.048866577446460724,
+        "frac_wrong": 0.114785
+      },
+      {
+        "decile": 3,
+        "count": 200000,
+        "std_range": [
+          0.01124327201396227,
+          0.014614178985357287
+        ],
+        "mean_error": 0.055342260748147964,
+        "frac_wrong": 0.144275
+      },
+      {
+        "decile": 4,
+        "count": 200000,
+        "std_range": [
+          0.014614178985357287,
+          0.018244491890072823
+        ],
+        "mean_error": 0.06089330092072487,
+        "frac_wrong": 0.17035
+      },
+      {
+        "decile": 5,
+        "count": 200000,
+        "std_range": [
+          0.018244491890072823,
+          0.022446309216320515
+        ],
+        "mean_error": 0.06693004071712494,
+        "frac_wrong": 0.19858
+      },
+      {
+        "decile": 6,
+        "count": 200000,
+        "std_range": [
+          0.022446309216320515,
+          0.02766873948276043
+        ],
+        "mean_error": 0.0736621767282486,
+        "frac_wrong": 0.230395
+      },
+      {
+        "decile": 7,
+        "count": 200000,
+        "std_range": [
+          0.02766873948276043,
+          0.03470680899918079
+        ],
+        "mean_error": 0.08172603696584702,
+        "frac_wrong": 0.27163
+      },
+      {
+        "decile": 8,
+        "count": 200000,
+        "std_range": [
+          0.03470680899918079,
+          0.04507110789418221
+        ],
+        "mean_error": 0.09075656533241272,
+        "frac_wrong": 0.317235
+      },
+      {
+        "decile": 9,
+        "count": 200000,
+        "std_range": [
+          0.04507110789418221,
+          0.06493753641843797
+        ],
+        "mean_error": 0.10418260842561722,
+        "frac_wrong": 0.386555
+      },
+      {
+        "decile": 10,
+        "count": 200000,
+        "std_range": [
+          0.06493753641843797,
+          0.46859097480773926
+        ],
+        "mean_error": 0.15772420167922974,
+        "frac_wrong": 0.58019
+      }
+    ],
+    "reliability_fig": "/home/chahat/sarosetta/results/translation_test_reliability.png",
+    "std_definition": "per-pixel std across the 3 seed members, averaged over RGB",
+    "wrong_definition": "|mean - target| (RGB avg) > tau = p75 of validation error",
+    "prereg_decision": {
+      "rule": "PREREG H2: supported if AUROC point estimate >= 0.75",
+      "supported": false
+    },
+    "tau_source": "results/translation_validation.json (validation run)"
+  },
+  "h1": {
+    "clip_model": "open_clip ViT-L-14-quickgelu, pretrained=openai (clip_embed.py)",
+    "translated_embeddings": "/home/chahat/data/clip_l14/test_translated.npy",
+    "optical_embeddings": "/home/chahat/data/clip_l14/test_optical.npy",
+    "semantic_fidelity": {
+      "mean": 0.8130914199286793,
+      "ci95": [
+        0.8120162312659372,
+        0.814139983789247
+      ]
+    },
+    "clip_zero_shot_ap_translated": {
+      "mean": 0.43350074832428365,
+      "ci95": [
+        0.42923571271426875,
+        0.43769243043110545
+      ],
+      "n_patches": 11835
+    },
+    "spearman_vs_fidelity": {
+      "psnr": {
+        "rho": 0.11679669300888354,
+        "ci95": [
+          0.09675241835434537,
+          0.13382025371018627
+        ]
+      },
+      "ssim": {
+        "rho": 0.04980016890899071,
+        "ci95": [
+          0.029892175902859804,
+          0.06819015712336136
+        ]
+      },
+      "lpips": {
+        "rho": -0.17051928106496567,
+        "ci95": [
+          -0.1875647471477314,
+          -0.15080656871427175
+        ]
+      }
+    },
+    "h1_decision": {
+      "rule": "PREREG H1: supported only if |rho(PSNR, fidelity)| < 0.3 and |rho(SSIM, fidelity)| < 0.3 (test patches; LPIPS reported only)",
+      "supported": true
+    },
+    "psnr_fidelity_fig": "/home/chahat/sarosetta/results/translation_test_psnr_fidelity.png"
+  },
+  "example_grid": "/home/chahat/sarosetta/results/translation_test_grid.png",
+  "bootstrap": {
+    "n_resamples": 1000,
+    "seed": 0,
+    "unit": "patches (valid rows of the split)"
+  },
+  "runtime_sec": {
+    "inference_sec": 13.207022190093994,
+    "pixel_metrics_sec": 57.11357879638672,
+    "h2_sec": 85.65311598777771,
+    "h1_clip_sec": 85.87915062904358,
+    "total_sec": 247.11637353897095
+  },
+  "total_runtime_sec": 247.11637353897095
+}
