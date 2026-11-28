@@ -18,6 +18,7 @@ touched): zero-shot sample-wise mAP and macro class-wise retrieval AP for
 optical and raw SAR.
 """
 
+import argparse
 import json
 import time
 from pathlib import Path
@@ -120,6 +121,34 @@ def sar_batch_gen(arr, lo, hi):
         yield torch.from_numpy(np.ascontiguousarray(clip_scale(x, lo, hi)))
 
 
+def baselines(labels, n_classes, meta_split):
+    """Reference values for the sanity checks (validation, valid patches only).
+
+    (i) random label ranking: independent random scores per image and label,
+        averaged over 100 permutations with RandomState(0);
+    (ii) train label-frequency prior: every image gets the same ranking,
+        ordered by label frequency over valid train patches;
+    (iii) class-wise retrieval AP under a random image ranking, which equals
+        each class's prevalence in the eval set; macro over classes present.
+    """
+    has = labels.sum(axis=1) > 0
+    y = labels[has]
+    rng = np.random.RandomState(0)
+    rand_map = float(np.mean([
+        label_ranking_average_precision_score(y, rng.rand(len(y), n_classes))
+        for _ in range(100)
+    ]))
+    tr = meta_split["train"]
+    tvalid = tr["valid"].to_numpy(dtype=bool)
+    tlabels = np.load(DATA_DIR / "train" / "labels.npy").astype(np.int64)[tvalid]
+    freq = tlabels.mean(axis=0)
+    prior_map = float(label_ranking_average_precision_score(
+        y, np.broadcast_to(freq, y.shape)))
+    present = labels.sum(axis=0) > 0
+    prevalence = labels[:, present].mean(axis=0)
+    return rand_map, prior_map, float(prevalence.mean())
+
+
 def sanity_checks(text, meta_split):
     """Validation only, valid patches only. Test labels are never touched."""
     val = meta_split["validation"]
@@ -144,8 +173,18 @@ def sanity_checks(text, meta_split):
         aps = np.array([average_precision_score(labels[:, c], sims[:, c])
                         for c in range(len(classes)) if present[c]])
         results[name] = (mAP, aps.mean(), aps, present)
-        print(f"  {name:7s}  sample-wise mAP {mAP:.4f}   class-wise retrieval AP (macro) {aps.mean():.4f}"
-              f"   over {int(present.sum())} classes present")
+
+    rand_map, prior_map, rand_ap = baselines(labels, len(classes), meta_split)
+
+    print(f"  sample-wise mAP (over {int((~nolab).sum())} patches with >= 1 label):")
+    print(f"    CLIP optical                             {results['optical'][0]:.4f}")
+    print(f"    CLIP raw SAR                             {results['sar_raw'][0]:.4f}")
+    print(f"    random label ranking (100 perms, seed 0) {rand_map:.4f}")
+    print(f"    train label-frequency prior              {prior_map:.4f}")
+    print(f"  class-wise retrieval AP (macro, {int(results['optical'][3].sum())} classes present):")
+    print(f"    CLIP optical                             {results['optical'][1]:.4f}")
+    print(f"    CLIP raw SAR                             {results['sar_raw'][1]:.4f}")
+    print(f"    random image ranking (= class prevalence) {rand_ap:.4f}")
 
     print("\n  per-class retrieval AP (classes present in validation):")
     print("     class                                    optical  sar_raw")
@@ -157,6 +196,11 @@ def sanity_checks(text, meta_split):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sanity-only", action="store_true",
+                        help="skip embedding and rerun the validation sanity checks "
+                             "from the saved .npy files (test labels are never touched)")
+    args = parser.parse_args()
     t_start = time.time()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     stats = json.loads((DATA_DIR / "norm_stats.json").read_text())
@@ -169,7 +213,11 @@ def main():
     sar_lo, sar_hi = band_bounds(sar_stats, ("VV", "VH", SAR_KEY_VMVH))
 
     print("Loading OpenAI CLIP ViT-L/14 (open_clip, quickgelu, frozen, fp16, cuda)")
-    clip = Clip()
+    clip = Clip() if not args.sanity_only else None
+
+    if args.sanity_only:
+        sanity_checks(np.load(OUT_DIR / "text.npy"), meta_split)
+        return
 
     prompts = [f"a satellite image of {c}." for c in classes]
     text = clip.encode_text(prompts)
