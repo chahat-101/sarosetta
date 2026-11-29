@@ -1,0 +1,177 @@
+{
+  "script": "eval_diffusion.py",
+  "prereg": "prereg/addendum_diffusion.md (H5, H6, secondary)",
+  "dry_run": false,
+  "inputs": {
+    "n_test_patches": 11835,
+    "n_validation_patches": 3000,
+    "n_samples": 4,
+    "test_idx": "/home/chahat/data/translations/diffusion_test_idx.npy",
+    "std_handling": "per-channel std averaged over RGB (as in H2)",
+    "patch_selection": "addendum 'Sampling': all valid test patches or the 6,000 RandomState(0) subset; validation 3,000 subset"
+  },
+  "h5": {
+    "rule": "addendum H5: diffusion beats the pix2pix ensemble mean on (a) LPIPS (lower) and (b) CLIP zero-shot sample-wise mAP (higher) on the same test patches; each part supported if its paired-bootstrap CI (10,000 resamples, seed 0) excludes 0 in the predicted direction",
+    "lpips_pix2pix_minus_diffusion": {
+      "point": -0.1575188712740512,
+      "ci95": [
+        -0.1603876194945848,
+        -0.1546997738509532
+      ],
+      "ci_excludes_0_above": false
+    },
+    "map_diffusion_minus_pix2pix": {
+      "point": -0.0327975591404253,
+      "ci95": [
+        -0.038070604238985256,
+        -0.027505510692978876
+      ],
+      "ci_excludes_0_above": false
+    },
+    "supported": false,
+    "partially_supported": false
+  },
+  "h6": {
+    "a_own_wrong_pixels": {
+      "tau_diffusion_validation_p75": 0.3399401605129242,
+      "tau_pix2pix_h2": 0.09373500198125839,
+      "n_pixels_sampled": 2000000,
+      "pixel_pool": 42606000,
+      "auroc_diffusion": 0.6855378131386153,
+      "auroc_pix2pix_same_pixels": 0.7111154103613527,
+      "auroc_diff_ci95": [
+        -0.03331384778648494,
+        -0.017927608216192884
+      ],
+      "supported": false
+    },
+    "b_patch_std_vs_low_fidelity": {
+      "fidelity_bottom_quartile_threshold": 0.8128594160079956,
+      "n_fail": 3023,
+      "n": 11835,
+      "auroc": 0.651638392238413,
+      "auroc_ci95": [
+        0.6408009034732893,
+        0.6631597025071465
+      ],
+      "supported": true
+    },
+    "rule": "addendum H6: (a) each method flags its own wrong pixels, AUROC difference (diffusion - pix2pix) supported if its paired patch bootstrap CI (1,000 resamples) is above 0; (b) patch-mean diffusion std flags the bottom fidelity quartile, supported if the CI lower bound is above 0.5; H6 supported if both hold, partially if one",
+    "supported": false,
+    "partially_supported": true
+  },
+  "secondary": {
+    "diffusion_mean": {
+      "psnr": {
+        "mean": 11.818099021911621,
+        "ci95": [
+          11.762046941743906,
+          11.876817662094432
+        ]
+      },
+      "ssim": {
+        "mean": 0.22455260206335473,
+        "ci95": [
+          0.22252730043061342,
+          0.22653169948304497
+        ]
+      },
+      "lpips": {
+        "mean": 0.38925451040267944,
+        "ci95": [
+          0.38724589284171046,
+          0.3913555765572509
+        ]
+      },
+      "map": {
+        "mean": 0.40056531709819676,
+        "ci95": [
+          0.3964712176967864,
+          0.4045898676068312
+        ]
+      },
+      "retrieval_ap_macro": {
+        "mean": 0.21452760012084973,
+        "ci95": [
+          0.21241142182014017,
+          0.218320985836423
+        ]
+      },
+      "r_precision_macro": 0.22025378786262498,
+      "semantic_fidelity_mean": 0.847002387046814
+    },
+    "diffusion_sample_k0": {
+      "lpips": {
+        "mean": 0.40148547291755676,
+        "ci95": [
+          0.39883711244518183,
+          0.404142154366007
+        ]
+      },
+      "map": {
+        "mean": 0.4258895337380485,
+        "ci95": [
+          0.42148613467590107,
+          0.4302101409110277
+        ]
+      }
+    },
+    "pix2pix_same_patches": {
+      "lpips": {
+        "mean": 0.23173566162586212
+      },
+      "map": {
+        "mean": 0.4333628762386213
+      },
+      "retrieval_ap_macro": 0.1972241076109415
+    },
+    "season": [
+      {
+        "input": "diffusion_mean",
+        "season": "DJF",
+        "n": 1778,
+        "map": 0.41086285815996004,
+        "retrieval_ap_macro": 0.1963321352968238
+      },
+      {
+        "input": "diffusion_mean",
+        "season": "MAM",
+        "n": 3988,
+        "map": 0.3914883634679829,
+        "retrieval_ap_macro": 0.22829407801442025
+      },
+      {
+        "input": "diffusion_mean",
+        "season": "JJA",
+        "n": 2674,
+        "map": 0.4112853325658876,
+        "retrieval_ap_macro": 0.2149176213277071
+      },
+      {
+        "input": "diffusion_mean",
+        "season": "SON",
+        "n": 3395,
+        "map": 0.39739139713026705,
+        "retrieval_ap_macro": 0.22236895161752948
+      }
+    ],
+    "baselines": {
+      "random_label_ranking": 0.277113599405241,
+      "train_label_frequency_prior": 0.510294562379662,
+      "constant_centroid": {
+        "map": 0.4379538889112402,
+        "retrieval_ap_macro": 0.15831276543704
+      },
+      "retrieval_chance_prevalence": 0.15831276543704
+    }
+  },
+  "runtime_sec": {
+    "validation_thresholds_sec": 33.25494623184204,
+    "pixel_metrics_sec": 16.568779230117798,
+    "clip_sec": 149.36964344978333,
+    "h5_sec": 3.339627981185913,
+    "h6_sec": 44.663392782211304,
+    "secondary_sec": 245.58727192878723,
+    "total_sec": 509.8837547302246
+  }
+}
