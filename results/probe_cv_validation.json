@@ -1,0 +1,67 @@
+{
+  "script": "eval_probe.py",
+  "prereg": "prereg/addendum_2.md (H7)",
+  "note": "cross-validation on the probe data only; test not touched",
+  "n_probe_patches": 12086,
+  "cv": {
+    "folds": 5,
+    "shuffle": true,
+    "random_state": 0,
+    "grid": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "criterion": "macro class-wise AP, mean over folds"
+  },
+  "chosen_C": {
+    "a_clip_sar_raw": 0.01,
+    "b_clip_translated": 0.01,
+    "d_clip_optical": 0.01,
+    "c_route2_ensemble": 0.01
+  },
+  "cv_macro_ap": {
+    "a_clip_sar_raw": {
+      "0.01": 0.5350034568293659,
+      "0.1": 0.51045164388744,
+      "1.0": 0.48780556364319716,
+      "10.0": 0.478262247211109
+    },
+    "b_clip_translated": {
+      "0.01": 0.47603112402783543,
+      "0.1": 0.4511781174503433,
+      "1.0": 0.43283592619272604,
+      "10.0": 0.425296700228268
+    },
+    "d_clip_optical": {
+      "0.01": 0.6598532257427844,
+      "0.1": 0.637340996754616,
+      "1.0": 0.6092928878082549,
+      "10.0": 0.5932668750980733
+    },
+    "c_route2_ensemble": {
+      "0.01": 0.6209757258622882,
+      "0.1": 0.6170829748651367,
+      "1.0": 0.5897886541185641,
+      "10.0": 0.5593887050890365
+    }
+  },
+  "inputs": {
+    "a_clip_sar_raw": "/home/chahat/data/clip_l14/validation_sar_raw.npy",
+    "b_clip_translated": "/home/chahat/data/clip_l14/validation_translated.npy",
+    "d_clip_optical": "/home/chahat/data/clip_l14/validation_optical.npy",
+    "c_route2_ensemble": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "combination": "L2-normalised mean"
+    },
+    "e_diffusion_mean": {
+      "skipped": "skipped: /home/chahat/data/clip_l14/validation_diffusion.npy not found (VM 2's full-split diffusion embeddings; validation_diffusion_mean.npy is only the 3,000-patch H6 subset and is not used)"
+    }
+  },
+  "runtime_sec": 1141.6895530223846
+}

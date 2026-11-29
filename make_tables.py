@@ -10,6 +10,7 @@ each with a header comment naming its source JSON(s):
   hypotheses.tex       H1-H4 (and H5/H6 when results/diffusion_test.json exists)
   ablation_10m.tex      route-1 and route-2 members, route-2 ablation, 10 m run
   season.tex            seasonal breakdown (mAP and retrieval AP)
+  probe.tex             linear probe (H7); only when probe_test.json exists
 
 If results/diffusion_test.json does not exist yet, diffusion rows are simply
 left out without failing; rerun this script after diffusion sampling.
@@ -34,6 +35,7 @@ LABELS = {
     "route2_ensemble_frac0.25": "route 2 @25\\% train",
     "route2_ensemble_10m": "route 2, 10 m S1", "diffusion_mean": "diffusion mean",
     "diffusion_sample_k0": "diffusion sample $k{=}0$",
+    "e_diffusion_mean": "CLIP diffusion (e)",
     "ensemble_mean": "pix2pix ensemble mean", "member_seed0": "member s0",
     "member_seed1": "member s1", "member_seed2": "member s2",
 }
@@ -217,6 +219,37 @@ def table_ablation(zs):
 
 # --------------------------------------------------------------- season -----
 
+def table_probe(probe):
+    """Linear-probe (H7) results: inputs + prior baseline, then the
+    hypothesis/exploratory comparisons with their bootstrap CIs."""
+    lines = [r"\begin{tabular}{lccc}", r"\toprule",
+             r"Input & $C$ & macro class-wise AP & sample-wise mAP \\",
+             r"\midrule"]
+    for key in ("a_clip_sar_raw", "b_clip_translated", "c_route2_ensemble",
+                "d_clip_optical", "e_diffusion_mean"):
+        if key not in probe["metrics"]:
+            continue
+        m = probe["metrics"][key]
+        c = probe["probe"]["chosen_C"][key]
+        lines.append(f"{label(key)} & {c:g} & {f3(m['macro_ap'])} & {f3(m['map'])} \\\\")
+    lines.append(r"\midrule")
+    lines.append(f"Label-frequency prior & --- & --- & "
+                 f"{f3(probe['baseline']['label_frequency_prior'])} \\\\")
+    lines.append(r"\midrule")
+    h7 = probe["h7"]["macro_ap_c_minus_b"]
+    dec = "supported" if probe["h7"]["supported"] else "not supported"
+    lines.append(f"H7: macro AP (c) $-$ (b) & \\multicolumn{{2}}{{c}}{{"
+                 f"{h7['point']:+.3f} {ci3(h7['ci95'])}}} & {dec} \\\\")
+    for name, desc in (("d_minus_c", r"Exploratory: macro AP (d) $-$ (c)"),
+                       ("e_minus_b", r"Exploratory: macro AP (e) $-$ (b)")):
+        r_ = probe.get("exploratory", {}).get(name)
+        if r_ is None:
+            continue
+        lines.append(f"{desc} & \\multicolumn{{2}}{{c}}{{"
+                     f"{r_['point']:+.3f} {ci3(r_['ci95'])}}} & --- \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    write("probe.tex", ["probe_test.json"], lines)
+
 def table_season(zs, diff):
     rows = zs["failure_analysis"]["season"]
     inputs = list(dict.fromkeys(r["input"] for r in rows))
@@ -253,6 +286,12 @@ def main():
     table_hypotheses(tr, zs, diff)
     table_ablation(zs)
     table_season(zs, diff)
+    probe = maybe_load("probe_test.json")
+    if probe is not None:
+        table_probe(probe)
+    else:
+        print("results/probe_test.json not found: probe.tex left out "
+              "(rerun after the full probe run)")
     if diff is None:
         print("results/diffusion_test.json not found: diffusion rows left out "
               "(rerun after diffusion sampling)")
