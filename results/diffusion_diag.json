@@ -1,0 +1,84 @@
+{
+  "script": "diag_diffusion.py",
+  "exploratory": true,
+  "ckpt": "/home/falguni1530_gmail_com/ckpt/diffusion/last.pt",
+  "unet": "fallback",
+  "checkpoint": {
+    "step": 70000,
+    "cycle": 190,
+    "offset": 80
+  },
+  "seeds": {
+    "patches": 0,
+    "shuffle": 1,
+    "noise": 10000
+  },
+  "sample_space_swap": {
+    "n_patches": 256,
+    "n_samples_per_patch": 2,
+    "ddim_steps": 50,
+    "unit": "mean L1 between sample mean and target, [0,1]",
+    "mean_l1": {
+      "raw_true": 0.2748602628707886,
+      "raw_shuffled": 0.2837287187576294,
+      "ema_true": 0.2444007247686386,
+      "ema_shuffled": 0.2531907260417938
+    },
+    "degradation_from_shuffling": {
+      "raw": 0.00886845588684082,
+      "ema": 0.008790001273155212
+    }
+  },
+  "epsilon_swap": {
+    "n_patches": 512,
+    "unit": "MSE of predicted epsilon",
+    "per_t": [
+      {
+        "t": 50,
+        "raw_mse_true": 0.169663455337286,
+        "raw_mse_shuffled": 0.18543072417378426,
+        "raw_gap": 0.09293261654463768,
+        "ema_mse_true": 0.16454339027404785,
+        "ema_mse_shuffled": 0.17869064956903458,
+        "ema_gap": 0.08597889755051474
+      },
+      {
+        "t": 250,
+        "raw_mse_true": 0.05742549616843462,
+        "raw_mse_shuffled": 0.07531543727964163,
+        "raw_gap": 0.3115330698882262,
+        "ema_mse_true": 0.0512924431823194,
+        "ema_mse_shuffled": 0.06668718298897147,
+        "ema_gap": 0.30013660593104025
+      },
+      {
+        "t": 500,
+        "raw_mse_true": 0.019628073554486036,
+        "raw_mse_shuffled": 0.027298279106616974,
+        "raw_gap": 0.3907772981815577,
+        "ema_mse_true": 0.017882576445117593,
+        "ema_mse_shuffled": 0.024887114646844566,
+        "ema_gap": 0.39169625379341766
+      },
+      {
+        "t": 750,
+        "raw_mse_true": 0.004863606445724145,
+        "raw_mse_shuffled": 0.007106402306817472,
+        "raw_gap": 0.4611384342302385,
+        "ema_mse_true": 0.004489493905566633,
+        "ema_mse_shuffled": 0.0066105434380006045,
+        "ema_gap": 0.47244735755271455
+      },
+      {
+        "t": 950,
+        "raw_mse_true": 0.00036125466249359306,
+        "raw_mse_shuffled": 0.0005023802841606084,
+        "raw_gap": 0.3906541183244058,
+        "ema_mse_true": 0.0003021832417289261,
+        "ema_mse_shuffled": 0.0004374052587081678,
+        "ema_gap": 0.4474835077073627
+      }
+    ]
+  },
+  "grid": "results/diffusion_diag_grid.png"
+}
