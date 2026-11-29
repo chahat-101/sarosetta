@@ -11,6 +11,11 @@ each with a header comment naming its source JSON(s):
   ablation_10m.tex      route-1 and route-2 members, route-2 ablation, 10 m run
   season.tex            seasonal breakdown (mAP and retrieval AP)
   probe.tex             linear probe (H7); only when probe_test.json exists
+  spectral.tex          spectral fidelity (H8): rhos + low/mid/high bands;
+                        only when spectral_test.json exists
+
+The hypothesis table gains H5/H6 (diffusion), H7 (probe) and H8 (spectral)
+rows as those JSONs appear.
 
 If results/diffusion_test.json does not exist yet, diffusion rows are simply
 left out without failing; rerun this script after diffusion sampling.
@@ -139,7 +144,7 @@ def table_translation(tr, diff):
 
 # ------------------------------------------------------------- hypotheses ---
 
-def table_hypotheses(tr, zs, diff):
+def table_hypotheses(tr, zs, diff, spec, probe):
     rows = []
     h1 = tr["h1"]
     for metric in ("psnr", "ssim"):
@@ -183,13 +188,68 @@ def table_hypotheses(tr, zs, diff):
                      ci3(a["auroc_diff_ci95"]), decision6))
         rows.append(("H6b: patch std vs low fidelity",
                      f"AUROC $= {bb['auroc']:.3f}$", ci3(bb["auroc_ci95"]), decision6))
+    if probe is not None:
+        s = probe["h7"]["macro_ap_c_minus_b"]
+        decision = "supported" if probe["h7"]["supported"] else "not supported"
+        rows.append(("H7: probe macro AP (c) $-$ (b)",
+                     f"$\\Delta = {s['point']:+.3f}$", ci3(s["ci95"]), decision))
+    if spec is not None:
+        h8 = spec["h8_pix2pix_mean"]["h8_decision"]
+        decision8 = ("supported" if h8["supported"]
+                     else "partially supported" if h8.get("partially_supported")
+                     else "not supported")
+        for nm, desc in (
+                ("abs_rho_spec_minus_abs_rho_psnr",
+                 r"H8: $|\rho_{\mathrm{spec}}| - |\rho_{\mathrm{PSNR}}|$"),
+                ("abs_rho_spec_minus_abs_rho_ssim",
+                 r"H8: $|\rho_{\mathrm{spec}}| - |\rho_{\mathrm{SSIM}}|$")):
+            s = spec["h8_pix2pix_mean"][nm]
+            rows.append((desc, f"$\\Delta = {s['point']:+.3f}$", ci3(s["ci95"]),
+                         decision8))
 
     lines = [r"\begin{tabular}{llcl}", r"\toprule",
              r"Hypothesis & statistic & 95\% CI & decision \\", r"\midrule"]
     lines += [f"{h} & {st} & {ci} & {dec} \\\\" for h, st, ci, dec in rows]
     lines += [r"\bottomrule", r"\end{tabular}"]
-    write("hypotheses.tex", ["translation_test.json", "zeroshot_test.json"] +
-          (["diffusion_test.json"] if diff is not None else []), lines)
+    sources = ["translation_test.json", "zeroshot_test.json"]
+    if diff is not None:
+        sources.append("diffusion_test.json")
+    if probe is not None:
+        sources.append("probe_test.json")
+    if spec is not None:
+        sources.append("spectral_test.json")
+    write("hypotheses.tex", sources, lines)
+
+
+# --------------------------------------------------------------- spectral ---
+
+def table_spectral(spec):
+    """Spectral fidelity (H8): rhos and low/mid/high over/under-energy bands
+    for both translators, from results/spectral_test.json."""
+    p = spec["h8_pix2pix_mean"]
+    d = spec["secondary_diffusion_mean"]
+
+    def band(block, name):
+        b = block["per_radius_curve"]["bands"][name]
+        return f"{b['mean']:+.3f} {ci3(b['ci95'])}"
+
+    def rho(block, key):
+        v = block[key]["value"]
+        return f"{v:+.3f}"
+
+    lines = [r"\begin{tabular}{lcc}", r"\toprule",
+             r" & pix2pix ensemble mean & diffusion mean \\", r"\midrule"]
+    for key, disp in (("rho_spec", r"$\rho_{\mathrm{spec}}$ (spectral error)"),
+                      ("rho_psnr", r"$\rho_{\mathrm{PSNR}}$"),
+                      ("rho_ssim", r"$\rho_{\mathrm{SSIM}}$")):
+        lines.append(f"{disp} & {rho(p, key)} & {rho(d, key)} \\\\")
+    lines.append(r"\midrule")
+    for name, disp in (("low", r"low band ($r = 1$--$5$)"),
+                       ("mid", r"mid band ($r = 6$--$15$)"),
+                       ("high", r"high band ($r = 16$--$30$)")):
+        lines.append(f"{disp} & {band(p, name)} & {band(d, name)} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    write("spectral.tex", ["spectral_test.json"], lines)
 
 
 # ------------------------------------------------------------ ablation ------
@@ -280,18 +340,24 @@ def main():
     zs = load("zeroshot_test.json")
     check = load("check_route2.json")
     diff = maybe_load("diffusion_test.json")
+    spec = maybe_load("spectral_test.json")
+    probe = maybe_load("probe_test.json")
 
     table_main_results(zs, check, diff)
     table_translation(tr, diff)
-    table_hypotheses(tr, zs, diff)
+    table_hypotheses(tr, zs, diff, spec, probe)
     table_ablation(zs)
     table_season(zs, diff)
-    probe = maybe_load("probe_test.json")
     if probe is not None:
         table_probe(probe)
-    else:
-        print("results/probe_test.json not found: probe.tex left out "
+    if spec is not None:
+        table_spectral(spec)
+    if probe is None:
+        print("results/probe_test.json not found: H7 rows and probe.tex left out "
               "(rerun after the full probe run)")
+    if spec is None:
+        print("results/spectral_test.json not found: H8 rows and spectral.tex "
+              "left out")
     if diff is None:
         print("results/diffusion_test.json not found: diffusion rows left out "
               "(rerun after diffusion sampling)")

@@ -13,6 +13,8 @@ full-width 6.9 in figures.
                           exists), with prior/constant-centroid and chance lines
   season.pdf              mAP / retrieval AP by season for (b), (c), (d)
   per_class_heatmap.pdf   per-class retrieval AP, inputs x 19 classes (appendix)
+  spectral.pdf            over/under-energy by radius, pix2pix vs diffusion
+                          (bootstrap bands, zero line, low/mid/high shading)
 
 The constant-centroid baseline comes from results/check_route2.json.
 If results/diffusion_test.json exists, the diffusion mean joins the bar
@@ -46,10 +48,11 @@ OI = {"black": "#000000", "orange": "#E69F00", "sky": "#56B4E9", "green": "#009E
       "pink": "#CC79A7", "grey": "#999999"}
 COLORS = {"a_clip_sar_raw": OI["grey"], "b_clip_translated": OI["blue"],
           "c_route2_ensemble": OI["orange"], "d_clip_optical": OI["green"],
-          "diffusion_mean": OI["vermillion"]}
+          "diffusion_mean": OI["vermillion"], "pix2pix_mean": OI["blue"]}
 BAR_LABELS = {"a_clip_sar_raw": "raw SAR\n(a)", "b_clip_translated": "translation\n(b)",
               "c_route2_ensemble": "route 2\n(c)", "d_clip_optical": "optical\n(d)",
               "diffusion_mean": "diffusion\nmean"}
+SPECTRAL_LABELS = {"pix2pix_mean": "pix2pix", "diffusion_mean": "diffusion"}
 LABELS = {"a_clip_sar_raw": "CLIP raw SAR (a)", "b_clip_translated": "CLIP translation (b)",
           "c_route2_ensemble": "route 2 (c)", "d_clip_optical": "CLIP optical (d)",
           "route1_member_seed0": "route 1 s0", "route1_member_seed1": "route 1 s1",
@@ -336,6 +339,38 @@ def fig_per_class_heatmap(zs):
     plt.close(fig)
 
 
+# ---------------------------------------------------------------- spectral --
+
+def fig_spectral(spec):
+    """Over/under-energy by radius (log P_t - log P_o) for pix2pix and
+    diffusion, with 1,000-resample bootstrap bands; single column, no title."""
+    curves = {"pix2pix_mean": spec["h8_pix2pix_mean"]["per_radius_curve"],
+              "diffusion_mean": spec["secondary_diffusion_mean"]["per_radius_curve"]}
+    fig, ax = plt.subplots(figsize=(SINGLE, 2.6))
+    for name, c in curves.items():
+        r = np.array(c["r"])
+        mean = np.array(c["mean"])
+        ax.plot(r, mean, color=COLORS[name], lw=1.2, label=SPECTRAL_LABELS[name])
+        ax.fill_between(r, np.array(c["band_lo"]), np.array(c["band_hi"]),
+                         color=COLORS[name], alpha=0.25, lw=0)
+    ax.axhline(0.0, color="k", lw=0.8, ls="--")
+    # low/mid/high band shading and separators
+    ax.axvspan(1, 5.5, color="k", alpha=0.03, lw=0)
+    ax.axvspan(15.5, 30, color="k", alpha=0.06, lw=0)
+    for x in (5.5, 15.5):
+        ax.axvline(x, color="k", lw=0.4, ls=":")
+    ymin, ymax = ax.get_ylim()
+    pad = 0.04 * (ymax - ymin)
+    for x, t in ((3.0, "low"), (10.5, "mid"), (23.0, "high")):
+        ax.text(x, ymin + pad, t, ha="center", va="bottom", fontsize=6.5, color="k")
+    ax.set_xlabel("radius r (cycles per 60-px patch)")
+    ax.set_ylabel("log P$_{t}$ - log P$_{o}$")
+    ax.set_xlim(1, 30)
+    ax.legend(fontsize=7, frameon=False, loc="lower left")
+    fig.tight_layout()
+    save(fig, "spectral")
+
+
 # ------------------------------------------------------------------ main ----
 
 def main():
@@ -361,6 +396,11 @@ def main():
     fig_zeroshot_bars(zs_test, diff, check)
     fig_season(zs_test, diff)
     fig_per_class_heatmap(zs_test)
+    spec = maybe_load("spectral_test.json")
+    if spec is not None:
+        fig_spectral(spec)
+    else:
+        print("results/spectral_test.json not found: spectral figure left out")
 
     made = sorted(p.name for p in FIGS.glob("*.pdf"))
     print(f"wrote {len(made)} PDFs to {FIGS}:")
