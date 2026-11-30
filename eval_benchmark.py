@@ -307,7 +307,7 @@ def test_scores(best, feats_test, y_test, log=print):
         logits = head(xt)
     m = micro_map(logits, yt)
     s = torch.sigmoid(logits).cpu().numpy()
-    assert np.isclose(fast_micro_ap(y_test, s), m, atol=1e-6), \
+    assert np.isclose(fast_micro_ap(y_test, s) * 100, m, atol=1e-6), \
         "fast micro AP disagrees with torchmetrics"
     log(f"    seed {best['seed']}: test micro mAP {m:.2f} @ epoch {best['epoch']}")
     return {"test_micro_map": m, "logits_sigmoid": s}

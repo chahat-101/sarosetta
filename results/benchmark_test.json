@@ -1,0 +1,147 @@
+{
+  "script": "eval_benchmark.py",
+  "prereg": "prereg/addendum_3.md (H9)",
+  "protocol": {
+    "data": "Copernicus-Bench BigEarthNet 5% split, all patches, no quality filter, metadata-5%.parquet",
+    "features": "route-2 encoder checkpoints (bucket), our preprocessing, L2-normalised outputs, 4 train flip variants",
+    "head": "BatchNorm1d(affine=False, eps=1e-6) + Linear, trunc_normal std 0.01, no dropout",
+    "loss": "MultiLabelSoftMarginLoss",
+    "optimizer": "SGD momentum 0, weight decay 0.0001, batch 64, 50 epochs",
+    "scheduler": "onecycle_cos_pct0",
+    "lr_grid": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "chosen_lr": 1.0,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "metric": "torchmetrics multilabel_average_precision, average='micro', num_labels=19, x100",
+    "selection": "epoch with the best validation micro mAP; test at that epoch",
+    "in_domain_note": "the 5% train patches are inside our encoders' unlabelled pre-training split - an advantage the published models do not have"
+  },
+  "counts": {
+    "train": 11894,
+    "validation": 6117,
+    "test": 5991
+  },
+  "inputs": {
+    "ensemble": {
+      "chosen_lr": 1.0,
+      "grid_val": {
+        "0.01": 75.28105163574219,
+        "0.1": 76.0391616821289,
+        "1": 76.0776138305664,
+        "10": 75.89756774902344
+      },
+      "seeds": {
+        "0": {
+          "best_epoch": 50,
+          "best_val_micro_map": 76.0776138305664,
+          "test_micro_map": 75.54145812988281,
+          "scheduler": "onecycle_cos_pct0"
+        },
+        "1": {
+          "best_epoch": 49,
+          "best_val_micro_map": 76.09977722167969,
+          "test_micro_map": 75.655517578125,
+          "scheduler": "onecycle_cos_pct0"
+        },
+        "2": {
+          "best_epoch": 50,
+          "best_val_micro_map": 76.10787963867188,
+          "test_micro_map": 75.65753173828125,
+          "scheduler": "onecycle_cos_pct0"
+        }
+      },
+      "test_micro_map_mean": 75.61816914876302,
+      "test_micro_map_std": 0.05424911380851313
+    },
+    "seed0": {
+      "chosen_lr": 0.1,
+      "grid_val": {
+        "0.01": 73.61210632324219,
+        "0.1": 74.11445617675781,
+        "1": 74.06698608398438,
+        "10": 73.72785949707031
+      },
+      "seeds": {
+        "0": {
+          "best_epoch": 49,
+          "best_val_micro_map": 74.11445617675781,
+          "test_micro_map": 73.63948822021484,
+          "scheduler": "onecycle_cos_pct0"
+        },
+        "1": {
+          "best_epoch": 47,
+          "best_val_micro_map": 74.1339111328125,
+          "test_micro_map": 73.73313903808594,
+          "scheduler": "onecycle_cos_pct0"
+        },
+        "2": {
+          "best_epoch": 47,
+          "best_val_micro_map": 74.1990966796875,
+          "test_micro_map": 73.79621887207031,
+          "scheduler": "onecycle_cos_pct0"
+        }
+      },
+      "test_micro_map_mean": 73.7229487101237,
+      "test_micro_map_std": 0.0643894732377042
+    },
+    "s1_10m": {
+      "chosen_lr": 1.0,
+      "grid_val": {
+        "0.01": 74.06610107421875,
+        "0.1": 74.68830108642578,
+        "1": 74.69683837890625,
+        "10": 74.36298370361328
+      },
+      "seeds": {
+        "0": {
+          "best_epoch": 50,
+          "best_val_micro_map": 74.69683837890625,
+          "test_micro_map": 74.52897644042969,
+          "scheduler": "onecycle_cos_pct0"
+        },
+        "1": {
+          "best_epoch": 49,
+          "best_val_micro_map": 74.66769409179688,
+          "test_micro_map": 74.43179321289062,
+          "scheduler": "onecycle_cos_pct0"
+        },
+        "2": {
+          "best_epoch": 50,
+          "best_val_micro_map": 74.68791961669922,
+          "test_micro_map": 74.51315307617188,
+          "scheduler": "onecycle_cos_pct0"
+        }
+      },
+      "test_micro_map_mean": 74.49130757649739,
+      "test_micro_map_std": 0.04257592685033841
+    }
+  },
+  "published_reference_percent": {
+    "Supervised ViT-S/16": 71.5,
+    "Supervised ViT-B/16": 70.6,
+    "Random ViT-B/16": 63.8,
+    "SoftCon ViT-B/14": 78.7,
+    "CROMA ViT-B/8": 70.8,
+    "DOFA ViT-B/16": 70.5,
+    "Copernicus-FM ViT-B/16": 77.9
+  },
+  "h9": {
+    "statistic_percent": 75.61817343788121,
+    "ci95_percent": [
+      75.02049164618413,
+      76.22031464140667
+    ],
+    "supported": true,
+    "lower_bound_above_softcon": false,
+    "rule": "addendum 3 H9: supported if the 95% CI lower bound of the 3-seed mean test micro mAP is at or above 70.5 (DOFA)"
+  },
+  "runtime_sec": 941.6771564483643
+}
