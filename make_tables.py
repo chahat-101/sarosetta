@@ -13,6 +13,9 @@ each with a header comment naming its source JSON(s):
   probe.tex             linear probe (H7); only when probe_test.json exists
   spectral.tex          spectral fidelity (H8): rhos + low/mid/high bands;
                         only when spectral_test.json exists
+  benchmark.tex         Copernicus-Bench BigEarthNet-S1 (H9): our frozen
+                        route-2 rows beside the published Table-4 numbers;
+                        only when benchmark_test.json exists
 
 The hypothesis table gains H5/H6 (diffusion), H7 (probe) and H8 (spectral)
 rows as those JSONs appear.
@@ -280,7 +283,7 @@ def table_ablation(zs):
     write("ablation_10m.tex", ["zeroshot_test.json"], lines)
 
 
-# --------------------------------------------------------------- season -----
+# ---------------------------------------------------------------- probe -----
 
 def table_probe(probe):
     """Linear-probe (H7) results: inputs + prior baseline, then the
@@ -336,6 +339,55 @@ def table_season(zs, diff):
           (["diffusion_test.json"] if diff is not None else []), lines)
 
 
+# ------------------------------------------------------------- benchmark ---
+
+# Published Copernicus-Bench BigEarthNet-S1 numbers, micro mAP (their Table 4;
+# external constants, not from our JSONs). Point values are the prereg
+# addendum_3 reference; the +-std is the repo's results table.
+PUBLISHED_BEN_S1 = [
+    ("Supervised ViT-S/16", "71.5 $\\pm$ 0.4"),
+    ("Supervised ViT-B/16", "70.6 $\\pm$ 0.4"),
+    ("Random ViT-B/16", "63.8 $\\pm$ 0.1"),
+    ("SoftCon ViT-B/14", "78.7 $\\pm$ 0.0"),
+    ("CROMA ViT-B/8", "70.8 $\\pm$ 0.0"),
+    ("DOFA ViT-B/16", "70.5 $\\pm$ 0.0"),
+    ("Copernicus-FM ViT-B/16", "77.9 $\\pm$ 0.0"),
+]
+
+
+def table_benchmark(bench):
+    """H9: our frozen route-2 rows beside the published Table-4 numbers."""
+    lines = [r"\begin{tabular}{lcc}", r"\toprule",
+             r"Encoder & micro mAP (ours, 3 seeds) & published \\",
+             r"\midrule"]
+    for key, disp in (("ensemble", "route 2 ensemble (frozen, ours)"),
+                      ("seed0", "route 2 seed 0 (frozen, ours)"),
+                      ("s1_10m", "route 2, 10 m S1 (frozen, ours)"),
+                      ("vitb", "route 2 ViT-B/16 (frozen, ours)")):
+        if key not in bench["inputs"]:
+            continue
+        v = bench["inputs"][key]
+        lines.append(f"{disp} & {v['test_micro_map_mean']:.1f} "
+                     f"$\\pm$ {v['test_micro_map_std']:.1f} & --- \\\\")
+    lines.append(r"\midrule")
+    for name, pub in PUBLISHED_BEN_S1:
+        lines.append(f"{name} & --- & {pub} \\\\")
+    lines.append(r"\midrule")
+    h9 = bench["h9"]
+    ci = h9["ci95_percent"]
+    dec = "supported" if h9["supported"] else "not supported"
+    extra = (r"; lower bound also above SoftCon 78.7"
+             if h9["lower_bound_above_softcon"] else "")
+    note = bench["protocol"]["in_domain_note"].split(" - ")[0]
+    lines.append(rf"\multicolumn{{3}}{{l}}{{H9: ensemble 3-seed mean = "
+                 rf"{h9['statistic_percent']:.1f}, 95\% CI "
+                 rf"[{ci[0]:.1f}, {ci[1]:.1f}] -- {dec}{extra}}} \\")
+    lines.append(rf"\multicolumn{{3}}{{l}}{{\emph{{{note} (in-domain "
+                 rf"pre-training advantage)}}}} \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    write("benchmark.tex", ["benchmark_test.json"], lines)
+
+
 # ------------------------------------------------------------------ main ----
 
 def main():
@@ -345,6 +397,7 @@ def main():
     diff = maybe_load("diffusion_test.json")
     spec = maybe_load("spectral_test.json")
     probe = maybe_load("probe_test.json")
+    bench = maybe_load("benchmark_test.json")
 
     table_main_results(zs, check, diff)
     table_translation(tr, diff)
@@ -355,6 +408,8 @@ def main():
         table_probe(probe)
     if spec is not None:
         table_spectral(spec)
+    if bench is not None:
+        table_benchmark(bench)
     if probe is None:
         print("results/probe_test.json not found: H7 rows and probe.tex left out "
               "(rerun after the full probe run)")
@@ -364,6 +419,9 @@ def main():
     if diff is None:
         print("results/diffusion_test.json not found: diffusion rows left out "
               "(rerun after diffusion sampling)")
+    if bench is None:
+        print("results/benchmark_test.json not found: benchmark.tex left out "
+              "(rerun after the full benchmark run)")
 
 
 if __name__ == "__main__":
