@@ -144,9 +144,10 @@ def ensure_ckpt(run, log=print):
 
 def vitb_run():
     """The improvement run's directory, when it exists (addendum 3)."""
-    for p in sorted(CKPT_ROOT.glob("*vitb*")):
-        if (p / "last.pt").exists():
-            return p.name
+    for pat in ("*vit_base*", "*vitb*"):
+        for p in sorted(CKPT_ROOT.glob(pat)):
+            if (p / "last.pt").exists():
+                return p.name
     return None
 
 
@@ -378,6 +379,10 @@ def main():
                         help="pipeline test: 2 epochs, seed 0 only, lr 1.0, "
                              "primary ensemble only, no test evaluation; "
                              "writes /tmp/benchmark_dry_run.json only")
+    parser.add_argument("--vitb-only", action="store_true",
+                        help="run only the ViT-B improvement row (same protocol: "
+                             "lr grid on seed 0 + seeds 0/1/2) and merge it "
+                             "into the existing results/benchmark_test.json")
     args = parser.parse_args()
     if not torch.cuda.is_available():
         raise SystemExit("CUDA is required.")
@@ -388,6 +393,28 @@ def main():
     stats = json.loads((DATA_DIR / "norm_stats.json").read_text())
     log("Copernicus-Bench BigEarthNet 5% split (no quality filter):")
     rows, labels = load_bench(log)
+
+    if args.vitb_only:
+        p = RESULTS_DIR / "benchmark_test.json"
+        if not p.exists():
+            raise SystemExit(f"--vitb-only needs the existing benchmark run: "
+                             f"{p} not found")
+        bench = json.loads(p.read_text())
+        vitb = vitb_run()
+        if vitb is None:
+            raise SystemExit("ViT-B improvement checkpoint not found under "
+                             f"{CKPT_ROOT} (*vit_base*)")
+        log(f"computing features: ViT-B improvement run ({vitb}) ...")
+        feats = encoder_features(vitb, "20m", "vit_base_patch16_224",
+                                  rows, stats, log)
+        log("benchmarking vitb ...")
+        bench["inputs"]["vitb"] = run_input(feats, labels, log=log)
+        bench["vitb_runtime_sec"] = float(time.time() - t0)
+        p.write_text(json.dumps(bench, indent=2, allow_nan=False,
+                                default=str) + "\n")
+        log(f"merged the vitb row into {p} "
+            f"({bench['vitb_runtime_sec']:.1f}s)")
+        return
 
     inputs = {}
     if args.dry_run:

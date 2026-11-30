@@ -147,7 +147,7 @@ def table_translation(tr, diff):
 
 # ------------------------------------------------------------- hypotheses ---
 
-def table_hypotheses(tr, zs, diff, spec, probe):
+def table_hypotheses(tr, zs, diff, spec, probe, bench):
     rows = []
     h1 = tr["h1"]
     for metric in ("psnr", "ssim"):
@@ -212,6 +212,12 @@ def table_hypotheses(tr, zs, diff, spec, probe):
             s = spec["h8_pix2pix_mean"][nm]
             rows.append((desc, f"$\\Delta = {s['point']:+.3f}$", ci3(s["ci95"]),
                          decision8))
+    if bench is not None:
+        h9 = bench["h9"]
+        rows.append(("H9: ensemble micro mAP (Copernicus-Bench)",
+                     f"mAP $= {h9['statistic_percent']:.2f}$",
+                     f"[{h9['ci95_percent'][0]:.2f}, {h9['ci95_percent'][1]:.2f}]",
+                     "supported" if h9["supported"] else "not supported"))
 
     lines = [r"\begin{tabular}{llcl}", r"\toprule",
              r"Hypothesis & statistic & 95\% CI & decision \\", r"\midrule"]
@@ -224,6 +230,8 @@ def table_hypotheses(tr, zs, diff, spec, probe):
         sources.append("probe_test.json")
     if spec is not None:
         sources.append("spectral_test.json")
+    if bench is not None:
+        sources.append("benchmark_test.json")
     write("hypotheses.tex", sources, lines)
 
 
@@ -401,7 +409,7 @@ def main():
 
     table_main_results(zs, check, diff)
     table_translation(tr, diff)
-    table_hypotheses(tr, zs, diff, spec, probe)
+    table_hypotheses(tr, zs, diff, spec, probe, bench)
     table_ablation(zs)
     table_season(zs, diff)
     if probe is not None:

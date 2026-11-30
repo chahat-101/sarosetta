@@ -4,6 +4,7 @@
 % Source: results/diffusion_test.json
 % Source: results/probe_test.json
 % Source: results/spectral_test.json
+% Source: results/benchmark_test.json
 \begin{tabular}{llcl}
 \toprule
 Hypothesis & statistic & 95\% CI & decision \\
@@ -23,5 +24,6 @@ H6 (overall) & --- & --- & partially supported \\
 H7: probe macro AP (c) $-$ (b) & $\Delta = +0.119$ & [0.107, 0.134] & supported \\
 H8: $|\rho_{\mathrm{spec}}| - |\rho_{\mathrm{PSNR}}|$ & $\Delta = -0.107$ & [-0.128, -0.081] & not supported \\
 H8: $|\rho_{\mathrm{spec}}| - |\rho_{\mathrm{SSIM}}|$ & $\Delta = -0.040$ & [-0.062, -0.014] & not supported \\
+H9: ensemble micro mAP (Copernicus-Bench) & mAP $= 75.62$ & [75.02, 76.22] & supported \\
 \bottomrule
 \end{tabular}
