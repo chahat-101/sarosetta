@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Route 2 (PREREG.md): train a SAR encoder straight into frozen CLIP's image space.
 
-timm vit_small_patch16_224, ImageNet init, num_classes=768 (linear head on the
-CLS token). Input: the s1 false colour (VV, VH, VV-VH), each band clipped to
+timm vit_small_patch16_224 (ImageNet init, num_classes=768, linear head on the
+CLS token); --arch vit_base_patch16_224 is the addendum 3 improvement run
+(same recipe, bigger encoder). Input: the s1 false colour (VV, VH, VV-VH), each band clipped to
 its train p1/p99 in norm_stats.json (s1_20m_vv_minus_vh for VV-VH, at both
 resolutions, as norm_stats.json has no 10 m VV-VH entry) and scaled to [0, 1],
 bicubic resize H->224 on the GPU from in-RAM tensors, then the model's
@@ -58,6 +59,8 @@ def parse_args():
                    help="10 m resizes 120->224; exploratory only")
     p.add_argument("--epochs", type=int, default=EPOCHS, help="smoke/bench override")
     p.add_argument("--limit", type=int, default=0, help="cap on train patches (smoke/bench only)")
+    p.add_argument("--arch", default="vit_small_patch16_224",
+                   help="timm ViT; addendum 3 improvement run: vit_base_patch16_224")
     p.add_argument("--name", default=None, help="override run directory name")
     return p.parse_args()
 
@@ -117,10 +120,11 @@ def val_sample_map(run_dir):
 
 def main():
     args = parse_args()
-    name = args.name or f"seed{args.seed}_frac{args.frac}_s1-{args.s1}"
+    name = args.name or f"seed{args.seed}_frac{args.frac}_s1-{args.s1}" + (
+        "" if args.arch == "vit_small_patch16_224" else f"-{args.arch}")
     run_dir = CKPT_ROOT / name
     run_dir.mkdir(parents=True, exist_ok=True)
-    print(f"run: {name}  dir: {run_dir}")
+    print(f"run: {name}  dir: {run_dir}  arch: {args.arch}")
 
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -147,7 +151,7 @@ def main():
     n = len(sel)
     print(f"train patches: {n} (frac {args.frac}, limit {args.limit or '-'})")
 
-    model = timm.create_model("vit_small_patch16_224", pretrained=True, num_classes=768).cuda()
+    model = timm.create_model(args.arch, pretrained=True, num_classes=768).cuda()
     cfg = model.pretrained_cfg if hasattr(model, "pretrained_cfg") else model.default_cfg
     mean = torch.tensor(cfg["mean"], dtype=torch.float32).view(1, 3, 1, 1).cuda()
     std = torch.tensor(cfg["std"], dtype=torch.float32).view(1, 3, 1, 1).cuda()
