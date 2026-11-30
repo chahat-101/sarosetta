@@ -267,15 +267,15 @@ def main():
     rand_map, prior_map, chance_ap = baselines(y_test, len(classes), meta_all)
 
     print("\nH7 (paired bootstrap, 10,000 resamples, seed 0) ...")
-    h7 = paired_macro_ap_ci(scores["c_route2_ensemble"], scores["b_clip_translated"],
-                            y_test)
-    print(f"    macro AP (c) - (b): {h7['point']:+.4f} CI95 "
-          f"[{h7['ci95'][0]:+.4f}, {h7['ci95'][1]:+.4f}]")
+    h7_diff = paired_macro_ap_ci(scores["c_route2_ensemble"],
+                                 scores["b_clip_translated"], y_test)
+    print(f"    macro AP (c) - (b): {h7_diff['point']:+.4f} CI95 "
+          f"[{h7_diff['ci95'][0]:+.4f}, {h7_diff['ci95'][1]:+.4f}]")
     h7 = {
         "rule": ("addendum 2 H7: macro AP of the probe on (c) minus (b); supported "
                  "if the paired-bootstrap CI (10,000 resamples, seed 0) is above 0"),
-        "macro_ap_c_minus_b": h7,
-        "supported": bool(h7["macro_ap_c_minus_b"]["ci_excludes_0_above"]),
+        "macro_ap_c_minus_b": h7_diff,
+        "supported": bool(h7_diff["ci_excludes_0_above"]),
     }
     expl = {}
     for name, xk, yk in (("d_minus_c", "d_clip_optical", "c_route2_ensemble"),

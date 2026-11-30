@@ -1,0 +1,252 @@
+{
+  "script": "eval_probe.py",
+  "prereg": "prereg/addendum_2.md (H7)",
+  "probe": {
+    "estimator": "OneVsRestClassifier(LogisticRegression(penalty=l2, solver=lbfgs, max_iter=2000))",
+    "standardisation": "StandardScaler fitted on the probe (validation) data",
+    "fit_split": "validation (unseen by every model), valid rows only",
+    "eval_split": "test, valid rows only",
+    "cv": {
+      "folds": 5,
+      "shuffle": true,
+      "random_state": 0,
+      "grid": [
+        0.01,
+        0.1,
+        1.0,
+        10.0
+      ],
+      "criterion": "macro class-wise AP, mean over folds"
+    },
+    "chosen_C": {
+      "a_clip_sar_raw": 0.01,
+      "b_clip_translated": 0.01,
+      "d_clip_optical": 0.01,
+      "c_route2_ensemble": 0.01,
+      "e_diffusion_mean": 0.01
+    },
+    "cv_macro_ap": {
+      "a_clip_sar_raw": {
+        "0.01": 0.5350034568293659,
+        "0.1": 0.51045164388744,
+        "1.0": 0.48780556364319716,
+        "10.0": 0.478262247211109
+      },
+      "b_clip_translated": {
+        "0.01": 0.47603112402783543,
+        "0.1": 0.4511781174503433,
+        "1.0": 0.43283592619272604,
+        "10.0": 0.425296700228268
+      },
+      "d_clip_optical": {
+        "0.01": 0.6598532257427844,
+        "0.1": 0.637340996754616,
+        "1.0": 0.6092928878082549,
+        "10.0": 0.5932668750980733
+      },
+      "c_route2_ensemble": {
+        "0.01": 0.6209757258622882,
+        "0.1": 0.6170829748651367,
+        "1.0": 0.5897886541185641,
+        "10.0": 0.5593887050890365
+      },
+      "e_diffusion_mean": {
+        "0.01": 0.46939923445299325,
+        "0.1": 0.44819403036245065,
+        "1.0": 0.4310077301253055,
+        "10.0": 0.4227084786345966
+      }
+    }
+  },
+  "n_probe_patches": 12086,
+  "n_test_patches": 11835,
+  "inputs_validation": {
+    "a_clip_sar_raw": "/home/chahat/data/clip_l14/validation_sar_raw.npy",
+    "b_clip_translated": "/home/chahat/data/clip_l14/validation_translated.npy",
+    "d_clip_optical": "/home/chahat/data/clip_l14/validation_optical.npy",
+    "c_route2_ensemble": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "combination": "L2-normalised mean"
+    },
+    "e_diffusion_mean": "/home/chahat/data/clip_l14/validation_diffusion.npy (idx-aligned, valid rows taken)"
+  },
+  "inputs_test": {
+    "a_clip_sar_raw": "/home/chahat/data/clip_l14/test_sar_raw.npy",
+    "b_clip_translated": "/home/chahat/data/clip_l14/test_translated.npy",
+    "d_clip_optical": "/home/chahat/data/clip_l14/test_optical.npy",
+    "c_route2_ensemble": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "combination": "L2-normalised mean"
+    },
+    "e_diffusion_mean": "/home/chahat/data/clip_l14/test_diffusion_mean.npy"
+  },
+  "metrics": {
+    "a_clip_sar_raw": {
+      "macro_ap": 0.49674510137618755,
+      "map": 0.7795944432065568,
+      "per_class_ap": {
+        "Urban fabric": 0.6461485171368501,
+        "Industrial or commercial units": 0.31161940113355685,
+        "Arable land": 0.8218715723436107,
+        "Permanent crops": 0.22080743417017754,
+        "Pastures": 0.7116760872373613,
+        "Complex cultivation patterns": 0.4582956097031609,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.4962561036445414,
+        "Agro-forestry areas": 0.6055980765699763,
+        "Broad-leaved forest": 0.6708694444845259,
+        "Coniferous forest": 0.765664380896143,
+        "Mixed forest": 0.717213529753889,
+        "Natural grassland and sparsely vegetated areas": 0.1674534495454216,
+        "Moors, heathland and sclerophyllous vegetation": 0.23291178860629944,
+        "Transitional woodland, shrub": 0.5569036354686215,
+        "Beaches, dunes, sands": 0.016734691601569297,
+        "Inland wetlands": 0.1708765857225851,
+        "Coastal wetlands": 0.06833407881293453,
+        "Inland waters": 0.832203416914261,
+        "Marine waters": 0.9667191224020785
+      }
+    },
+    "b_clip_translated": {
+      "macro_ap": 0.4468541636646301,
+      "map": 0.7508231898133345,
+      "per_class_ap": {
+        "Urban fabric": 0.4979111031961856,
+        "Industrial or commercial units": 0.2314974548916827,
+        "Arable land": 0.7914784102725322,
+        "Permanent crops": 0.1520774606060751,
+        "Pastures": 0.6387389529289471,
+        "Complex cultivation patterns": 0.3754134907076676,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.4700845459647959,
+        "Agro-forestry areas": 0.5623296757445694,
+        "Broad-leaved forest": 0.6095367226711241,
+        "Coniferous forest": 0.7567947644071475,
+        "Mixed forest": 0.7108058762162417,
+        "Natural grassland and sparsely vegetated areas": 0.07586668619462503,
+        "Moors, heathland and sclerophyllous vegetation": 0.1254366122867154,
+        "Transitional woodland, shrub": 0.5286257635996936,
+        "Beaches, dunes, sands": 0.016610406847993604,
+        "Inland wetlands": 0.1870167089309237,
+        "Coastal wetlands": 0.04826897376231747,
+        "Inland waters": 0.7668488492565851,
+        "Marine waters": 0.9448866511421484
+      }
+    },
+    "d_clip_optical": {
+      "macro_ap": 0.6037342114790658,
+      "map": 0.8314789885056724,
+      "per_class_ap": {
+        "Urban fabric": 0.7715957400407667,
+        "Industrial or commercial units": 0.4049656297835079,
+        "Arable land": 0.8899766545345256,
+        "Permanent crops": 0.40258276909735946,
+        "Pastures": 0.7914282051201784,
+        "Complex cultivation patterns": 0.5750262636718831,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.6211853877101283,
+        "Agro-forestry areas": 0.7442464898382717,
+        "Broad-leaved forest": 0.7267015132995776,
+        "Coniferous forest": 0.8425655418686078,
+        "Mixed forest": 0.7796576644413137,
+        "Natural grassland and sparsely vegetated areas": 0.3159157495147868,
+        "Moors, heathland and sclerophyllous vegetation": 0.3992806460504648,
+        "Transitional woodland, shrub": 0.6447188273286795,
+        "Beaches, dunes, sands": 0.024647390163782153,
+        "Inland wetlands": 0.3248254725242268,
+        "Coastal wetlands": 0.4244786078646066,
+        "Inland waters": 0.8117425059559319,
+        "Marine waters": 0.9754089592936496
+      }
+    },
+    "c_route2_ensemble": {
+      "macro_ap": 0.566286098927914,
+      "map": 0.8218321767961763,
+      "per_class_ap": {
+        "Urban fabric": 0.7611323720078975,
+        "Industrial or commercial units": 0.3398890523293603,
+        "Arable land": 0.8713815426602454,
+        "Permanent crops": 0.3296904124152283,
+        "Pastures": 0.7827639069291816,
+        "Complex cultivation patterns": 0.5567280445928102,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.6206093759281773,
+        "Agro-forestry areas": 0.7154347691628594,
+        "Broad-leaved forest": 0.7236936620058423,
+        "Coniferous forest": 0.8284813490155627,
+        "Mixed forest": 0.780023788732052,
+        "Natural grassland and sparsely vegetated areas": 0.19515990691282475,
+        "Moors, heathland and sclerophyllous vegetation": 0.25767438985976593,
+        "Transitional woodland, shrub": 0.6325196643081743,
+        "Beaches, dunes, sands": 0.02075478695511057,
+        "Inland wetlands": 0.3528714780456528,
+        "Coastal wetlands": 0.16804281432942866,
+        "Inland waters": 0.8570276002833063,
+        "Marine waters": 0.9655569631568871
+      }
+    },
+    "e_diffusion_mean": {
+      "macro_ap": 0.4422224747419518,
+      "map": 0.7472676354676484,
+      "per_class_ap": {
+        "Urban fabric": 0.628449834262622,
+        "Industrial or commercial units": 0.23463567022911097,
+        "Arable land": 0.8087279025030798,
+        "Permanent crops": 0.13513568777832127,
+        "Pastures": 0.6716399950625055,
+        "Complex cultivation patterns": 0.39749352441856717,
+        "Land principally occupied by agriculture, with significant areas of natural vegetation": 0.45583027135740806,
+        "Agro-forestry areas": 0.507046911340111,
+        "Broad-leaved forest": 0.609170712825366,
+        "Coniferous forest": 0.7187241947306715,
+        "Mixed forest": 0.6919814183653544,
+        "Natural grassland and sparsely vegetated areas": 0.08195725405511806,
+        "Moors, heathland and sclerophyllous vegetation": 0.11805104064340118,
+        "Transitional woodland, shrub": 0.5106059065506937,
+        "Beaches, dunes, sands": 0.0298892693308742,
+        "Inland wetlands": 0.12084349254609045,
+        "Coastal wetlands": 0.0052389857688401225,
+        "Inland waters": 0.7498357403484553,
+        "Marine waters": 0.9269692079804941
+      }
+    }
+  },
+  "baseline": {
+    "label_frequency_prior": 0.510294562379662
+  },
+  "h7": {
+    "rule": "addendum 2 H7: macro AP of the probe on (c) minus (b); supported if the paired-bootstrap CI (10,000 resamples, seed 0) is above 0",
+    "macro_ap_c_minus_b": {
+      "point": 0.11943193526328394,
+      "ci95": [
+        0.10731914509829915,
+        0.13355663770705067
+      ],
+      "ci_excludes_0_above": true
+    },
+    "supported": true
+  },
+  "exploratory": {
+    "d_minus_c": {
+      "point": 0.03744811255115177,
+      "ci95": [
+        0.018244972176342723,
+        0.05461741205965894
+      ],
+      "ci_excludes_0_above": true
+    },
+    "e_minus_b": {
+      "point": -0.00463168892267829,
+      "ci95": [
+        -0.013429033203690299,
+        0.003911462584259175
+      ],
+      "ci_excludes_0_above": false
+    }
+  },
+  "runtime_sec": 3624.502671957016
+}
