@@ -20,7 +20,7 @@ Symbiosis Institute of Technology, Pune, India\\
 \maketitle
 
 \begin{abstract}
-Vision-language models are trained on optical images, so SAR is hard for them to read. There are two simple ways around this: translate the SAR into an optical-looking image first, or train a SAR encoder that lands directly in the model's image embedding space. We compare the two on 48,003 Sentinel-1/Sentinel-2 pairs from BigEarthNet v2.0 at 20\,m. Four inputs are scored with a frozen CLIP ViT-L/14: CLIP on raw SAR, CLIP on pix2pix translations, a ViT-S encoder distilled from CLIP embeddings of the paired optical image, and CLIP on the real optical image. The protocol was pre-registered. The distilled encoder beats translate-then-CLIP on zero-shot classification (sample-wise mAP 0.527 vs 0.433) and on text-to-image retrieval (class-wise AP 0.254 vs 0.197). PSNR and SSIM of the translations barely track whether land-cover meaning survives (Spearman $\rho$ = 0.12 and 0.05). Ensemble disagreement flags wrong pixels with AUROC 0.711, below our pre-registered bar of 0.75, and, in an exploratory test, does no better than chance at flagging patches whose meaning is wrong. We also find that sample-wise mAP is a weak metric on this data: always predicting the most common labels scores 0.510.
+Vision-language models are trained on optical images, so SAR is hard for them to read. There are two simple ways around this: translate the SAR into an optical-looking image first, or train a SAR encoder that lands directly in the model's image embedding space. We compare the two on 48,003 Sentinel-1/Sentinel-2 pairs from BigEarthNet v2.0 at 20\,m. Four inputs are scored with a frozen CLIP ViT-L/14: CLIP on raw SAR, CLIP on pix2pix translations, a ViT-S encoder distilled from CLIP embeddings of the paired optical image, and CLIP on the real optical image. The protocol was pre-registered. The distilled encoder beats translate-then-CLIP on zero-shot classification (sample-wise mAP 0.527 vs 0.433) and on text-to-image retrieval (class-wise AP 0.254 vs 0.197). PSNR and SSIM of the translations barely track whether land-cover meaning survives (Spearman $\rho$ = 0.12 and 0.05). Ensemble disagreement flags wrong pixels with AUROC 0.711, below our pre-registered bar of 0.75, and, in an exploratory test, does no better than chance at flagging patches whose meaning is wrong. Three follow-ups, pre-registered in addenda written after these results, point the same way. A conditional diffusion translator does worse than pix2pix on LPIPS (0.389 vs 0.232) and zero-shot mAP, mainly because its samples are too bright. Under a supervised linear probe, the distilled encoder again beats the translation (macro AP 0.566 vs 0.447), and CLIP reads raw SAR better than either translation of it. A frequency-domain error tracks meaning no better than PSNR. We also find that sample-wise mAP is a weak metric on this data: always predicting the most common labels scores 0.510.
 \end{abstract}
 
 \section{Introduction}
@@ -38,6 +38,8 @@ This report compares the two routes under the same data, split, text prompts and
 \end{enumerate}
 
 The answers, on this dataset: no; partly, but below our bar; yes, and the gap to optical stays large; and yes, on both metrics. Along the way we found that the most common zero-shot metric on this data mostly rewards knowing which labels are frequent, and we report baselines for it throughout.
+
+After seeing these answers we pre-registered four more tests in two addenda: whether a diffusion translator does better than pix2pix (H5) and whether its sample spread is a better trust signal (H6); whether teaching still wins when a supervised linear probe reads the embeddings (H7); and whether a frequency-domain error tracks meaning better than PSNR and SSIM (H8). The answers: no; partly; yes; and no.
 
 This is the author's first SAR project. The scope is one dataset, one region (Europe), one CLIP model and small 60\,px patches.
 
@@ -69,6 +71,8 @@ In this subset the Sentinel-2 bands come at 20\,m (60$\times$60\,px). We therefo
 
 \paragraph{Route 2: teach.} A ViT-S/16~\cite{dosovitskiy2021vit} with ImageNet weights takes a three-channel SAR image (VV, VH, VV$-$VH) resized to 224\,px. A linear head maps it to 768 dimensions. The loss is one minus the cosine similarity to the frozen CLIP embedding of the paired optical image. No labels are used. We train three seeds for 30 epochs and average their L2-normalised outputs.
 
+\paragraph{Diffusion translator (follow-up).} A pixel-space conditional DDPM~\cite{ho2020ddpm} in the style of Palette~\cite{saharia2022palette}: noisy RGB concatenated with VV/VH at 64$\times$64, a diffusers U-Net with channels (96, 192, 192, 384) and attention at 16 and 8\,px, cosine noise schedule, $\epsilon$-prediction, 70,000 steps at batch 64, EMA weights. The model size and step count followed rules fixed in the addendum before training. Sampling uses DDIM~\cite{song2021ddim} with 50 steps and 4 samples per patch; the translation is their mean and the uncertainty their per-pixel standard deviation.
+
 \subsection{Inputs and metrics}
 
 All four inputs are scored by OpenAI CLIP ViT-L/14~\cite{radford2021clip} through OpenCLIP~\cite{ilharco2021openclip}, frozen, with the prompt ``a satellite image of \{class\}.'':
@@ -82,13 +86,13 @@ All four inputs are scored by OpenAI CLIP ViT-L/14~\cite{radford2021clip} throug
 \subsection{Pre-registration}
 \label{sec:prereg}
 
-Hypotheses, metrics, model settings and decision rules were committed to the public repository before any training (commit \texttt{5b90d55}). Each evaluation script was committed before it was run on the test split. Table~\ref{tab:hyp} lists the rules and outcomes. Section~\ref{sec:repro} lists the commits and the decisions made after pre-registration.
+Hypotheses, metrics, model settings and decision rules were committed to the public repository before any training (commit \texttt{5b90d55}). Each evaluation script was committed before it was run on the test split. H5--H8 come from two addenda written after the H1--H4 results were known, each committed before any of its analyses ran. Table~\ref{tab:hyp} lists the rules and outcomes. Section~\ref{sec:repro} lists the commits and the decisions made after pre-registration.
 
 \section{Results}
 
 \begin{table*}[t]
 \centering
-\caption{Pre-registered hypotheses on the test split. H1: Spearman $\rho$ between a pixel metric and semantic fidelity across patches; supported if $|\rho|<0.3$ for both. H2: AUROC of ensemble std for pixels whose error exceeds the validation 75th percentile; supported if $\geq 0.75$. H3/H4: paired differences in metric; supported if the 95\% CI excludes 0 in the predicted direction.}
+\caption{Pre-registered hypotheses on the test split. H1: Spearman $\rho$ between a pixel metric and semantic fidelity across patches; supported if $|\rho|<0.3$ for both. H2: AUROC of ensemble std for pixels whose error exceeds the validation 75th percentile; supported if $\geq 0.75$. H3/H4/H5/H7: paired differences; supported if the 95\% CI excludes 0 in the predicted direction. H6a: AUROC difference above 0; H6b: patch-level AUROC above 0.5. H8: both $|\rho|$ differences above 0.}
 \label{tab:hyp}
 \input{tables/hypotheses.tex}
 \end{table*}
@@ -190,15 +194,58 @@ Route 2 is not data-hungry at this scale (Table~\ref{tab:abl}). With 50\% or 25\
 \input{tables/ablation_10m.tex}
 \end{table*}
 
-\subsection{Diffusion translation}
-% TODO: fill after sampling. Pre-registered in prereg/addendum_diffusion.md (commit 2ffb09f).
-After seeing H1--H4 we added a conditional diffusion model as a second translator, pre-registered in an addendum (commit \texttt{2ffb09f}) before any diffusion training. It is a pixel-space DDPM~\cite{ho2020ddpm} in the style of Palette~\cite{saharia2022palette}, conditioned on VV/VH, sampled with DDIM~\cite{song2021ddim} (50 steps, 4 samples per patch). H5 asks whether it beats the pix2pix ensemble on LPIPS and zero-shot mAP. H6 asks whether its sample spread flags wrong pixels better than ensemble disagreement, and whether it flags semantically wrong patches. Results: \textbf{pending}.
+\subsection{Diffusion translation: H5 and H6}
+
+The diffusion translator is worse than pix2pix on pixels: PSNR 11.82\,dB, SSIM 0.225 and LPIPS 0.389 (Table~\ref{tab:trans}). Its zero-shot mAP is also lower (0.401 vs 0.433). H5 is not supported on either part. Using a single sample instead of the mean of four does not help LPIPS (0.401) and gives mAP 0.426.
+
+The main problem is brightness. The diffusion samples average 0.44, 0.43 and 0.36 in the three bands, against 0.19, 0.21 and 0.14 for the real images; pix2pix matches the targets closely. We checked that this is not a bug: the sampler uses exactly the training noise schedule, and re-sampling from the saved weights reproduces the stored samples. Diffusion samplers that do not start from the last timestep, combined with schedules that do not reach zero signal at that step, are known to pull samples toward medium brightness~\cite{lin2024flawed}. Our sampler starts at $t=980$. In an exploratory check on 256 test patches, starting at $t=999$ instead (``trailing'' spacing) raised PSNR from 10.8 to 12.6\,dB but left the samples far too bright, so most of the problem lies in the trained model. The model does use the SAR: shuffling the SAR across patches raises its denoising loss by up to 47\% at $t=750$, though it changes the final samples much less.
+
+The diffusion translation is still not useless. Its retrieval AP is higher than pix2pix's (0.215 vs 0.197), and so is its semantic fidelity (0.847 vs 0.813), despite much worse pixels. Unlike pix2pix, it shows no winter drop (Table~\ref{tab:season}).
+
+For H6, each method flags its own wrong pixels. Diffusion sample spread reaches AUROC 0.686, below the 0.711 of ensemble disagreement (difference $-0.026$, CI $-0.033$ to $-0.018$), so H6a is not supported. But at patch level, diffusion spread does flag the patches with the lowest semantic fidelity (AUROC 0.652, CI 0.641--0.663), where pix2pix disagreement was at chance. H6 is partially supported.
+
+\subsection{Linear probe: H7}
+
+Zero-shot scores depend on CLIP's text prompts. To remove that, we train a logistic-regression probe on each input's embeddings. The probe is fitted on the validation split, which no model was trained on, with $C$ chosen by 5-fold cross-validation, and tested on test (Table~\ref{tab:probe}).
+
+Route 2 again beats the translation: macro AP 0.566 vs 0.447, a difference of +0.119 (CI 0.107--0.134). H7 is supported. Optical stays ahead of route 2 under the probe (+0.037, CI 0.018--0.055), unlike in the zero-shot test, which fits the view that (d) was held back there by the prompts rather than by its embeddings. The clearest result is that the probe reads raw SAR (0.497) better than either translation (0.447 for pix2pix, 0.442 for diffusion). Translating the SAR into a picture removes information that a classifier could otherwise use. All inputs chose the smallest $C$ in the pre-registered grid, so stronger regularisation might score higher; the comparison between inputs uses the same grid for all.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Linear probe on test (fitted on validation). Macro class-wise AP is the primary metric.}
+\label{tab:probe}
+\resizebox{\columnwidth}{!}{\input{tables/probe.tex}}
+\end{table}
+
+\subsection{Spectral fidelity: H8}
+
+We compared the radially averaged power spectra of each translation and its real optical image, and summarised the difference as one spectral error per patch. It is essentially uncorrelated with semantic fidelity ($\rho=-0.009$), weaker than PSNR and SSIM (Table~\ref{tab:spec}). H8 is not supported.
+
+The spectra do show how the translators fail (Figure~\ref{fig:spec}). Neither invents fine detail. Both have too little energy at every frequency, more so at high frequencies, and pix2pix is smoother than diffusion in every band.
+
+The diffusion results also qualify H1. For diffusion, PSNR and SSIM do track semantic fidelity ($\rho=0.371$ and $0.443$), because its errors are dominated by overall brightness, which hurts pixels and meaning together. Whether pixel metrics track meaning depends on the kind of error a translator makes.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Spectral fidelity on test. Top: Spearman $\rho$ with semantic fidelity. Bottom: mean $\log P_{\mathrm{translation}} - \log P_{\mathrm{optical}}$ per frequency band (negative means too smooth).}
+\label{tab:spec}
+\resizebox{\columnwidth}{!}{\input{tables/spectral.tex}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{spectral.pdf}
+\caption{Log power of each translation relative to the real optical image, by spatial frequency, on test (bands: 95\% bootstrap CI).}
+\label{fig:spec}
+\end{figure}
 
 \section{Discussion}
 
-On this data, teaching a small encoder to speak CLIP's language works better than translating SAR into a picture for CLIP to read. It is also cheaper at inference (one ViT-S pass) and needs no labels. Translation still has a use, since a person can look at it. But our results suggest checking its meaning rather than its pixels: PSNR and SSIM barely track meaning, and pixel uncertainty does not flag semantic failures.
+On this data, teaching a small encoder to speak CLIP's language works better than translating SAR into a picture for CLIP to read. This holds zero-shot and under a linear probe, and for both a GAN and a diffusion translator. Under the probe, both translations do worse than the raw SAR they came from. The distilled encoder is also cheaper at inference (one ViT-S pass) and needs no labels. Translation still has a use, since a person can look at it. But our results suggest checking its meaning rather than its pixels: for pix2pix, PSNR, SSIM and a spectral error barely track meaning, and ensemble disagreement does not flag semantic failures. Diffusion sample spread did flag them, which is worth testing with a better-trained model.
 
-\paragraph{Limitations.} One dataset (BigEarthNet v2.0: Europe, June 2017 to May 2018), used through a 48k-pair subset at 20\,m with 60\,px patches, which is small for CLIP. One frozen model (CLIP ViT-L/14) and one prompt template. Three seeds per route, and single seeds for the ablation. pix2pix is a simple translator; the diffusion addendum tests a stronger one. Route 2 was trained in-domain while CLIP on optical was not, so comparisons with (d) are not like for like. Sample-wise mAP is weak here, as shown above.
+\paragraph{Limitations.} One dataset (BigEarthNet v2.0: Europe, June 2017 to May 2018), used through a 48k-pair subset at 20\,m with 60\,px patches, which is small for CLIP. One frozen model (CLIP ViT-L/14) and one prompt template. Three seeds per route, and single seeds for the ablation. The diffusion model is small (the larger configuration was too slow for the pre-registered budget), trained for 70,000 steps, and its samples are badly miscalibrated in brightness, so it is a weak test of diffusion translation in general. The probe's best $C$ sat at the edge of the grid. H5--H8 were designed after H1--H4 were known. Route 2 was trained in-domain while CLIP on optical was not, so comparisons with (d) are not like for like. Sample-wise mAP is weak here, as shown above.
 
 \section{Reproducibility}
 \label{sec:repro}
@@ -211,6 +258,7 @@ Code, pre-registration, results files and figures: \url{https://github.com/chaha
 \item \texttt{5f914aa} translation evaluation, before its test results (\texttt{1ae723f})
 \item \texttt{2d18e9a} zero-shot evaluation, before its test results (\texttt{e9224b2})
 \item \texttt{2ffb09f} diffusion addendum, before diffusion training
+\item second addendum (probe and spectral), before the probe and spectral runs
 \end{itemize}
 Some commits were rebased, which changed their commit dates; their author dates keep the original order.
 
@@ -222,6 +270,10 @@ Decisions and events after pre-registration (all before the relevant test run, e
 \item Baselines (random, label prior, constant centroid, chance) were added after seeing validation numbers.
 \item The tie handling in per-patch AP was fixed to match scikit-learn during the test evaluation; no earlier number changed.
 \item One pix2pix training run was interrupted at epoch 4 and resumed from its checkpoint.
+\item The larger diffusion U-Net ran below the speed threshold in the addendum, so the pre-specified smaller one was used.
+\item For the probe, the diffusion model was also sampled on the rest of the validation split, as the second addendum requires.
+\item After the H7 bootstrap, the probe script crashed while writing its output; the key was fixed and the rerun reproduced every number exactly.
+\item The trailing-spacing check and the conditioning swap tests are exploratory. The optional Fourier-branch encoder in the second addendum was not run.
 \end{itemize}
 
 {\small
@@ -244,6 +296,8 @@ Decisions and events after pre-registration (all before the relevant test run, e
 \bibitem{ilharco2021openclip} G. Ilharco et al. OpenCLIP. Zenodo, 2021.
 
 \bibitem{isola2017pix2pix} P. Isola, J.-Y. Zhu, T. Zhou, A. A. Efros. Image-to-image translation with conditional adversarial networks. \emph{CVPR}, 2017.
+
+\bibitem{lin2024flawed} S. Lin, B. Liu, J. Li, X. Yang. Common diffusion noise schedules and sample steps are flawed. \emph{WACV}, 2024.
 
 \bibitem{lee2026oscar} H. Lee, S. M. Kim, H. K. Shin, T. Kim, W.-J. Nam. OSCAR: Optical-aware semantic control for aleatoric refinement in SAR-to-optical translation. arXiv:2601.06835, 2026.
 

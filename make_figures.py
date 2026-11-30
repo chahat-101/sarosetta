@@ -361,12 +361,13 @@ def fig_spectral(spec):
         ax.axvline(x, color="k", lw=0.4, ls=":")
     ymin, ymax = ax.get_ylim()
     pad = 0.04 * (ymax - ymin)
-    for x, t in ((3.0, "low"), (10.5, "mid"), (23.0, "high")):
-        ax.text(x, ymin + pad, t, ha="center", va="bottom", fontsize=6.5, color="k")
+    # band labels along the top edge; "high" sits left of the upper-right legend
+    for x, t in ((3.0, "low"), (10.5, "mid"), (18.0, "high")):
+        ax.text(x, ymax - pad, t, ha="center", va="top", fontsize=6.5, color="k")
     ax.set_xlabel("radius r (cycles per 60-px patch)")
     ax.set_ylabel("log P$_{t}$ - log P$_{o}$")
     ax.set_xlim(1, 30)
-    ax.legend(fontsize=7, frameon=False, loc="lower left")
+    ax.legend(fontsize=7, frameon=False, loc="upper right")
     fig.tight_layout()
     save(fig, "spectral")
 

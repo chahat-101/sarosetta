@@ -180,14 +180,17 @@ def table_hypotheses(tr, zs, diff, spec, probe):
             rows.append((desc, f"$\\Delta = {s['point']:+.3f}$", ci3(s["ci95"]), decision))
         h6 = diff["h6"]
         a, bb = h6["a_own_wrong_pixels"], h6["b_patch_std_vs_low_fidelity"]
-        decision6 = ("supported" if h6["supported"]
-                     else "partially supported" if h6.get("partially_supported")
-                     else "not supported")
         rows.append(("H6a: AUROC(diffusion) $-$ AUROC(pix2pix)",
                      f"$\\Delta = {a['auroc_diffusion'] - a['auroc_pix2pix_same_pixels']:+.3f}$",
-                     ci3(a["auroc_diff_ci95"]), decision6))
+                     ci3(a["auroc_diff_ci95"]),
+                     "supported" if a["supported"] else "not supported"))
         rows.append(("H6b: patch std vs low fidelity",
-                     f"AUROC $= {bb['auroc']:.3f}$", ci3(bb["auroc_ci95"]), decision6))
+                     f"AUROC $= {bb['auroc']:.3f}$", ci3(bb["auroc_ci95"]),
+                     "supported" if bb["supported"] else "not supported"))
+        rows.append(("H6 (overall)", "---", "---",
+                     "supported" if h6["supported"]
+                     else "partially supported" if h6.get("partially_supported")
+                     else "not supported"))
     if probe is not None:
         s = probe["h7"]["macro_ap_c_minus_b"]
         decision = "supported" if probe["h7"]["supported"] else "not supported"
